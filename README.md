@@ -2,10 +2,12 @@
 
 A self-hosted web tool that helps Warframe players find the most profitable augment mods to buy from syndicates and sell on [warframe.market](https://warframe.market). Each syndicate augment costs **25,000 standing** — this tracker shows you which ones sell for the most platinum.
 
-[![CI](https://github.com/avendretter/warframe-augment-tracker/actions/workflows/ci.yml/badge.svg)](https://github.com/avendretter/warframe-augment-tracker/actions/workflows/ci.yml)
+[![CI](https://github.com/avendretter/warframe-augment-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/avendretter/warframe-augment-tracker/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10+-blue)
 ![Flask](https://img.shields.io/badge/Flask-3.1-lightgrey)
 ![License](https://img.shields.io/badge/License-MIT-green)
+
+![Warframe Augment Mod Profit Tracker](docs/screenshot.png)
 
 ## Features
 
@@ -18,10 +20,6 @@ A self-hosted web tool that helps Warframe players find the most profitable augm
 - **Auto-refresh** — Prices refresh automatically every 5 minutes; progress is shown in the UI
 - **Summary cards** — At-a-glance view of the most profitable mod, top price, average, and data coverage
 - **Docker ready** — Run with a single `docker compose up`
-
-## Screenshot
-
-> _Run the app and open `http://localhost:5050` to see it in action._
 
 ## How It Works
 
