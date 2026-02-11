@@ -3,7 +3,7 @@
 A self-hosted web tool that helps Warframe players find the most profitable augment mods to buy from syndicates and sell on [warframe.market](https://warframe.market). Each syndicate augment costs **25,000 standing** — this tracker shows you which ones sell for the most platinum.
 
 [![CI](https://github.com/avendretter/warframe-augment-tracker/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/avendretter/warframe-augment-tracker/actions/workflows/ci.yml)
-![Python](https://img.shields.io/badge/Python-3.10+-blue)
+![Python](https://img.shields.io/badge/Python-3.13-blue)
 ![Flask](https://img.shields.io/badge/Flask-3.1-lightgrey)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
@@ -33,21 +33,32 @@ A self-hosted web tool that helps Warframe players find the most profitable augm
 
 ```
 .
-├── app.py              # Flask backend — API routes, price fetching, SQLite, caching
-├── augment_data.py     # Static data: 181 augment mods, warframe→syndicate mappings
-├── templates/
-│   └── index.html      # Single-page frontend with vanilla JS
-├── requirements.txt    # Python dependencies
-├── Dockerfile          # Production container (gunicorn)
-├── docker-compose.yml  # One-command deployment
-└── .dockerignore
+├── tracker/                  # Python package
+│   ├── __init__.py           # App factory (create_app)
+│   ├── config.py             # Configuration (env vars + defaults)
+│   ├── database.py           # SQLite persistence layer
+│   ├── fetcher.py            # warframe.market API client & price cache
+│   ├── routes.py             # Flask routes (Blueprint)
+│   ├── augment_data.py       # 181 augment mods, warframe→syndicate mappings
+│   ├── static/
+│   │   └── favicon.svg
+│   └── templates/
+│       └── index.html        # Single-page frontend (vanilla JS)
+├── wsgi.py                   # Entry point (dev server + gunicorn)
+├── requirements.txt
+├── Dockerfile
+├── docker-compose.yml
+├── Makefile
+├── .editorconfig
+├── LICENSE
+└── README.md
 ```
 
 ## Quick Start
 
 ### Option 1: Python (local)
 
-**Requirements:** Python 3.10+
+**Requirements:** Python 3.13+
 
 ```bash
 # Clone the repo
@@ -60,10 +71,12 @@ source venv/bin/activate   # Linux/macOS
 # venv\Scripts\activate    # Windows
 
 # Install dependencies
-pip install -r requirements.txt
+make install
+# or: pip install -r requirements.txt
 
 # Run
-python app.py
+make run
+# or: python wsgi.py
 ```
 
 Open **http://localhost:5050** in your browser.
@@ -71,27 +84,22 @@ Open **http://localhost:5050** in your browser.
 ### Option 2: Docker
 
 ```bash
-docker compose up -d
+make docker
+# or: docker compose up -d --build
 ```
 
 The app will be available at **http://localhost:5050**. Price data is persisted in a `./data/` volume.
 
-To rebuild after pulling changes:
-
-```bash
-docker compose up -d --build
-```
-
 ## Configuration
 
-All configuration is via environment variables or constants at the top of `app.py`:
+All configuration is via environment variables (see `tracker/config.py`):
 
 | Variable / Constant | Default | Description |
 |---|---|---|
 | `DB_PATH` (env) | `./augment_prices.db` | Path to the SQLite database file |
-| `CACHE_TTL` | `300` (5 min) | Seconds before cached prices are considered stale |
-| `RATE_LIMIT_DELAY` | `0.35` | Delay between warframe.market API requests (seconds) |
-| Port | `5050` | Set in `app.run()` and `Dockerfile` |
+| `CACHE_TTL` (env) | `300` (5 min) | Seconds before cached prices are considered stale |
+| `RATE_LIMIT_DELAY` (env) | `0.35` | Delay between warframe.market API requests (seconds) |
+| `PORT` (env) | `5050` | Server port |
 
 ## API Endpoints
 
@@ -136,7 +144,7 @@ All configuration is via environment variables or constants at the top of `app.p
 - **Mod list & syndicate assignments** — [Warframe Wiki: Augment Mods](https://wiki.warframe.com/w/Warframe_Augment_Mods/PvE)
 - **Market prices** — [warframe.market v2 API](https://api.warframe.market/v2)
 
-The mod catalog in `augment_data.py` covers all **181 augment mods** across **55 warframes** that are purchasable from the six syndicates:
+The mod catalog in `tracker/augment_data.py` covers all **181 augment mods** across **55 warframes** that are purchasable from the six syndicates:
 
 | Syndicate | Alliance |
 |---|---|

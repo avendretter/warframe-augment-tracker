@@ -22,12 +22,13 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Verify augment data loads
-        run: python -c "from augment_data import AUGMENT_MODS, SYNDICATE_COLORS; print(f'{len(AUGMENT_MODS)} mods loaded')"
+        run: python -c "from tracker.augment_data import AUGMENT_MODS, SYNDICATE_COLORS; print(f'{len(AUGMENT_MODS)} mods loaded')"
 
       - name: Verify app starts
         run: |
           python -c "
-          from app import app
+          from tracker import create_app
+          app = create_app()
           client = app.test_client()
           resp = client.get('/')
           assert resp.status_code == 200, f'/ returned {resp.status_code}'

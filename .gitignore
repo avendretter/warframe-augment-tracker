@@ -26,6 +26,3 @@ Thumbs.db
 
 # Data volume (Docker)
 data/
-
-# Temporary
-wiki_mods.py
