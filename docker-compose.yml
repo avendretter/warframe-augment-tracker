@@ -1,0 +1,12 @@
+services:
+  wf-augment-tracker:
+    build: .
+    container_name: wf-augment-tracker
+    ports:
+      - "5050:5050"
+    restart: unless-stopped
+    environment:
+      - PYTHONUNBUFFERED=1
+      - DB_PATH=/app/data/augment_prices.db
+    volumes:
+      - ./data:/app/data

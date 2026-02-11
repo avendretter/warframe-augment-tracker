@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Verify augment data loads
+        run: python -c "from augment_data import AUGMENT_MODS, SYNDICATE_COLORS; print(f'{len(AUGMENT_MODS)} mods loaded')"
+
+      - name: Verify app starts
+        run: |
+          python -c "
+          from app import app
+          client = app.test_client()
+          resp = client.get('/')
+          assert resp.status_code == 200, f'/ returned {resp.status_code}'
+          resp = client.get('/api/mods')
+          assert resp.status_code == 200, f'/api/mods returned {resp.status_code}'
+          data = resp.get_json()
+          assert data['total_mods'] == 181, f'Expected 181 mods, got {data[\"total_mods\"]}'
+          print('All checks passed')
+          "
+
+      - name: Build Docker image
+        run: docker build -t warframe-augment-tracker .

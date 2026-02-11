@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warframe Augment Mod Profit Tracker</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <style>
+        :root {
+            --bg: #0a0e17;
+            --bg-card: #111827;
+            --bg-hover: #1e293b;
+            --border: #1e293b;
+            --text: #e2e8f0;
+            --text-dim: #94a3b8;
+            --accent: #60a5fa;
+            --green: #34d399;
+            --yellow: #fbbf24;
+            --red: #f87171;
+            --purple: #a78bfa;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        header {
+            text-align: center;
+            padding: 30px 0 20px;
+        }
+
+        header h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, var(--accent), var(--purple));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            color: var(--text-dim);
+            font-size: 0.9rem;
+        }
+
+        .status-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 20px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .status-info {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+        }
+
+        .status-badge.loading { background: rgba(251, 191, 36, 0.15); color: var(--yellow); }
+        .status-badge.ready { background: rgba(52, 211, 153, 0.15); color: var(--green); }
+
+        .status-badge .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .status-badge.loading .dot { background: var(--yellow); animation: pulse 1.5s infinite; }
+        .status-badge.ready .dot { background: var(--green); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        .btn {
+            background: var(--accent);
+            color: #000;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+
+        .btn:hover { opacity: 0.85; }
+        .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .search-box {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 16px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .search-box:focus { border-color: var(--accent); }
+
+        .filter-group {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            padding: 6px 14px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            background: transparent;
+            color: var(--text-dim);
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .filter-btn:hover { border-color: var(--accent-color, var(--accent)); color: var(--text); }
+        .filter-btn.active { background: var(--accent-color, var(--accent)); color: #000; border-color: var(--accent-color, var(--accent)); }
+
+        .sort-select {
+            padding: 8px 14px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.85rem;
+            outline: none;
+            cursor: pointer;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.88rem;
+        }
+
+        thead th {
+            background: var(--bg-card);
+            padding: 12px 14px;
+            text-align: left;
+            font-weight: 600;
+            color: var(--text-dim);
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
+            cursor: pointer;
+            user-select: none;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        thead th:hover { color: var(--accent); }
+        thead th.sorted { color: var(--accent); }
+        thead th .sort-arrow { margin-left: 4px; font-size: 0.7rem; }
+
+        tbody tr {
+            border-top: 1px solid var(--border);
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover { background: var(--bg-hover); }
+
+        td {
+            padding: 10px 14px;
+            white-space: nowrap;
+        }
+
+        .mod-name {
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .mod-name a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .mod-name a:hover { color: var(--accent); }
+
+        .warframe-name { color: var(--text-dim); }
+
+        .syndicate-badges {
+            display: flex;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .syndicate-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.7rem;
+            font-weight: 500;
+            border: 1px solid;
+            white-space: nowrap;
+        }
+
+        .price-cell {
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .price-high { color: var(--green); }
+        .price-mid { color: var(--yellow); }
+        .price-low { color: var(--red); }
+        .price-none { color: var(--text-dim); }
+
+        .plat-icon { font-size: 0.8em; }
+
+        .sellers-count {
+            color: var(--text-dim);
+            font-size: 0.82rem;
+        }
+
+        .live-dot {
+            display: inline-block;
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--green);
+            margin-right: 4px;
+        }
+
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .summary-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px 20px;
+        }
+
+        .summary-card .label {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 6px;
+        }
+
+        .summary-card .value {
+            font-size: 1.4rem;
+            font-weight: 700;
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-hover) 50%, var(--bg-card) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+            border-radius: 4px;
+            height: 1em;
+            width: 60px;
+            display: inline-block;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+
+        .no-data { text-align: center; padding: 60px 20px; color: var(--text-dim); }
+
+        footer {
+            text-align: center;
+            padding: 30px 0;
+            color: var(--text-dim);
+            font-size: 0.8rem;
+        }
+
+        footer a { color: var(--accent); text-decoration: none; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Warframe Augment Mod Profit Tracker</h1>
+            <p>Buy augment mods from syndicates (25,000 standing) and sell for platinum on warframe.market</p>
+        </header>
+
+        <div class="status-bar">
+            <div class="status-info">
+                <span id="statusBadge" class="status-badge loading">
+                    <span class="dot"></span>
+                    <span id="statusText">Loading prices...</span>
+                </span>
+                <span id="lastUpdated" style="font-size:0.8rem; color:var(--text-dim)"></span>
+            </div>
+            <button id="refreshBtn" class="btn" onclick="refreshPrices()">Refresh Prices</button>
+        </div>
+
+        <div class="summary-cards" id="summaryCards">
+            <div class="summary-card">
+                <div class="label">Most Profitable</div>
+                <div class="value" id="topMod">--</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">Top Median Price</div>
+                <div class="value" id="topPrice">--</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">Mods with Data</div>
+                <div class="value" id="modsWithData">--</div>
+            </div>
+            <div class="summary-card">
+                <div class="label">Avg Median Price</div>
+                <div class="value" id="avgPrice">--</div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <input type="text" class="search-box" id="searchBox" placeholder="Search mods, warframes...">
+            <select class="sort-select" id="sortSelect">
+                <option value="median_desc">Median Price (High to Low)</option>
+                <option value="median_asc">Median Price (Low to High)</option>
+                <option value="min_desc">Min Price (High to Low)</option>
+                <option value="min_asc">Min Price (Low to High)</option>
+                <option value="name_asc">Name (A-Z)</option>
+                <option value="warframe_asc">Warframe (A-Z)</option>
+                <option value="sellers_desc">Sellers (Most)</option>
+            </select>
+        </div>
+
+        <div class="controls">
+            <div class="filter-group" id="syndicateFilters">
+                <button class="filter-btn active" data-syndicate="all">All</button>
+                {% for name, color in syndicate_colors.items() %}
+                <button class="filter-btn" data-syndicate="{{ name }}" style="--accent-color: {{ color }}">{{ name }}</button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="table-wrapper">
+            <table>
+                <thead>
+                    <tr>
+                        <th>#</th>
+                        <th>Mod</th>
+                        <th>Warframe</th>
+                        <th>Syndicate</th>
+                        <th>Min Price</th>
+                        <th>Median Price</th>
+                        <th>Avg Price</th>
+                        <th>Live Sellers</th>
+                        <th>Total Sellers</th>
+                    </tr>
+                </thead>
+                <tbody id="modTable">
+                    <tr><td colspan="9" class="no-data">Loading mod data...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <footer>
+            <p>Data from <a href="https://warframe.market" target="_blank">warframe.market</a> |
+               Prices auto-refresh every 5 minutes |
+               Standing cost: 25,000 per mod</p>
+            <p style="margin-top: 8px">Built by <a href="https://github.com/avendretter" target="_blank">avendretter</a> |
+               <a href="https://github.com/avendretter/warframe-augment-tracker" target="_blank">Source on GitHub</a></p>
+            <p style="margin-top: 8px; font-size: 0.7rem; opacity: 0.6">Not affiliated with Digital Extremes or warframe.market. Warframe is a registered trademark of Digital Extremes Ltd.</p>
+        </footer>
+    </div>
+
+    <script>
+        const SYNDICATE_COLORS = {{ syndicate_colors | tojson }};
+        let allMods = [];
+        let selectedSyndicates = new Set();  // empty = show all
+        let pollInterval = null;
+
+        function priceClass(price) {
+            if (!price || price === 0) return "price-none";
+            if (price >= 15) return "price-high";
+            if (price >= 8) return "price-mid";
+            return "price-low";
+        }
+
+        const SYNDICATE_SHORT = {
+            "Steel Meridian": "Meridian",
+            "Arbiters of Hexis": "Hexis",
+            "Cephalon Suda": "Suda",
+            "Red Veil": "Veil",
+            "New Loka": "Loka",
+            "The Perrin Sequence": "Perrin",
+        };
+
+        function syndicateBadge(syndicate) {
+            const color = SYNDICATE_COLORS[syndicate] || "#666";
+            const short = SYNDICATE_SHORT[syndicate] || syndicate;
+            return `<span class="syndicate-badge" style="color:${color}; border-color:${color}40; background:${color}15" title="${syndicate}">${short}</span>`;
+        }
+
+        function renderTable(mods) {
+            const tbody = document.getElementById("modTable");
+            if (!mods.length) {
+                tbody.innerHTML = '<tr><td colspan="9" class="no-data">No mods match your search</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = mods.map((m, i) => `
+                <tr>
+                    <td style="color:var(--text-dim)">${i + 1}</td>
+                    <td class="mod-name">
+                        <a href="${m.market_url}" target="_blank">${m.name}</a>
+                    </td>
+                    <td class="warframe-name">${m.warframe}</td>
+                    <td><div class="syndicate-badges">${m.syndicates.map(syndicateBadge).join("")}</div></td>
+                    <td class="price-cell ${priceClass(m.min_price)}">
+                        ${m.has_data ? m.min_price + "p" : "--"}
+                    </td>
+                    <td class="price-cell ${priceClass(m.median_price)}">
+                        ${m.has_data ? m.median_price + "p" : "--"}
+                    </td>
+                    <td class="price-cell ${priceClass(m.avg_price)}">
+                        ${m.has_data ? m.avg_price + "p" : "--"}
+                    </td>
+                    <td class="sellers-count">
+                        ${m.has_data ? '<span class="live-dot"></span>' + m.live_sellers : "--"}
+                    </td>
+                    <td class="sellers-count">${m.has_data ? m.total_sellers : "--"}</td>
+                </tr>
+            `).join("");
+        }
+
+        function filterAndSort() {
+            let mods = [...allMods];
+            const search = document.getElementById("searchBox").value.toLowerCase();
+            const sort = document.getElementById("sortSelect").value;
+
+            if (search) {
+                mods = mods.filter(m =>
+                    m.name.toLowerCase().includes(search) ||
+                    m.warframe.toLowerCase().includes(search) ||
+                    m.syndicates.some(s => s.toLowerCase().includes(search))
+                );
+            }
+
+            if (selectedSyndicates.size > 0) {
+                mods = mods.filter(m => m.syndicates.some(s => selectedSyndicates.has(s)));
+            }
+
+            const sortFns = {
+                median_desc: (a, b) => b.median_price - a.median_price,
+                median_asc: (a, b) => a.median_price - b.median_price,
+                min_desc: (a, b) => b.min_price - a.min_price,
+                min_asc: (a, b) => a.min_price - b.min_price,
+                name_asc: (a, b) => a.name.localeCompare(b.name),
+                warframe_asc: (a, b) => a.warframe.localeCompare(b.warframe) || a.name.localeCompare(b.name),
+                sellers_desc: (a, b) => b.total_sellers - a.total_sellers,
+            };
+
+            mods.sort(sortFns[sort] || sortFns.median_desc);
+            renderTable(mods);
+        }
+
+        function updateSummary(mods) {
+            const withData = mods.filter(m => m.has_data);
+            document.getElementById("modsWithData").textContent = `${withData.length} / ${mods.length}`;
+
+            if (withData.length > 0) {
+                const sorted = [...withData].sort((a, b) => b.median_price - a.median_price);
+                document.getElementById("topMod").textContent = sorted[0].name;
+                document.getElementById("topPrice").textContent = sorted[0].median_price + "p";
+
+                const avgMedian = withData.reduce((s, m) => s + m.median_price, 0) / withData.length;
+                document.getElementById("avgPrice").textContent = avgMedian.toFixed(1) + "p";
+            }
+        }
+
+        function updateStatus(data) {
+            const badge = document.getElementById("statusBadge");
+            const text = document.getElementById("statusText");
+            const updated = document.getElementById("lastUpdated");
+
+            if (data.fetching) {
+                badge.className = "status-badge loading";
+                if (data.fetch_progress) {
+                    const pct = Math.round((data.fetch_progress.current / data.fetch_progress.total) * 100);
+                    text.textContent = `Fetching prices... ${data.fetch_progress.current}/${data.fetch_progress.total} (${pct}%)`;
+                } else {
+                    text.textContent = "Fetching prices...";
+                }
+            } else if (data.last_updated) {
+                badge.className = "status-badge ready";
+                text.textContent = "Prices loaded";
+                const age = data.cache_age_seconds;
+                if (age !== null) {
+                    const mins = Math.floor(age / 60);
+                    updated.textContent = mins > 0 ? `Updated ${mins}m ago` : "Updated just now";
+                }
+            } else {
+                badge.className = "status-badge loading";
+                text.textContent = "Waiting for initial fetch...";
+            }
+
+            document.getElementById("refreshBtn").disabled = data.fetching;
+        }
+
+        async function fetchMods() {
+            try {
+                const resp = await fetch("/api/mods");
+                const data = await resp.json();
+                allMods = data.mods;
+                updateSummary(allMods);
+                updateStatus(data);
+                filterAndSort();
+
+                // Keep polling if still fetching
+                if (data.fetching && !pollInterval) {
+                    pollInterval = setInterval(fetchMods, 5000);
+                } else if (!data.fetching && pollInterval) {
+                    clearInterval(pollInterval);
+                    pollInterval = null;
+                }
+            } catch (e) {
+                console.error("Failed to fetch mod data:", e);
+            }
+        }
+
+        async function refreshPrices() {
+            try {
+                await fetch("/api/refresh", { method: "POST" });
+                setTimeout(fetchMods, 1000);
+                if (!pollInterval) {
+                    pollInterval = setInterval(fetchMods, 5000);
+                }
+            } catch (e) {
+                console.error("Failed to trigger refresh:", e);
+            }
+        }
+
+        // Event listeners
+        document.getElementById("searchBox").addEventListener("input", filterAndSort);
+        document.getElementById("sortSelect").addEventListener("change", filterAndSort);
+
+        document.getElementById("syndicateFilters").addEventListener("click", (e) => {
+            const btn = e.target.closest(".filter-btn");
+            if (!btn) return;
+
+            const syndicate = btn.dataset.syndicate;
+
+            if (syndicate === "all") {
+                // "All" clears all selections
+                selectedSyndicates.clear();
+                document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
+                btn.classList.add("active");
+            } else {
+                // Toggle this syndicate
+                const allBtn = document.querySelector('.filter-btn[data-syndicate="all"]');
+                if (selectedSyndicates.has(syndicate)) {
+                    selectedSyndicates.delete(syndicate);
+                    btn.classList.remove("active");
+                } else {
+                    selectedSyndicates.add(syndicate);
+                    btn.classList.add("active");
+                }
+                // Update "All" button state
+                if (selectedSyndicates.size === 0) {
+                    allBtn.classList.add("active");
+                } else {
+                    allBtn.classList.remove("active");
+                }
+            }
+            filterAndSort();
+        });
+
+        // Initial load + auto-refresh
+        fetchMods();
+        setInterval(fetchMods, 30000); // Poll every 30s for updates
+    </script>
+</body>
+</html>
