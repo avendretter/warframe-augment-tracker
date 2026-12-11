@@ -49,6 +49,15 @@ tracker/
 3. **WebSocket client** — connects to `wss://ws.warframe.market/socket` (subprotocol `wfm`), subscribes to `@wfm|cmd/subscribe/newOrders`. When a new sell order arrives for an augment mod, the slug is queued for a fresh REST fetch so the cache gets accurate stats immediately. Reconnects with exponential backoff.
 4. **JWT restore** — on first request, loads a persisted JWT from the `settings` table so the user stays logged in across restarts.
 
+**Sidebar (fixed left panel, collapsible):** Three tabs — My Orders / Suggested Offers / Settings. Toggle button (‹/›) on the right edge collapses/expands it; state persisted in `localStorage` (`wf_sidebar_collapsed`).
+- *My Orders*: live sell orders with undercut/raise-suggestion inline messages; auto-refreshes every 60s.
+- *Suggested Offers*: unlisted mods above the configured threshold (default 20p), sorted by median price. Badge shows count. "+Xp" button lists the mod at `min − 1p` immediately. Main table rows for these mods get a `profitable-row` green left-border marker.
+- *Settings*: 🔔 toggle for browser notifications, threshold input (persisted in DB via `/api/settings/threshold`), and syndicate checkboxes that mirror and sync with the filter bar. Syndicate selection is persisted in `localStorage` (key `wf_syndicates`).
+
+**Notifications:** Two alert types, polled every 30s via `/api/notifications`:
+- *Undercut*: shown inline on the order card in the "My Orders" sidebar (no toast). Browser notification fires when tab is hidden.
+- *Profitable*: green toast with "Jetzt einstellen" (creates order at `min − 1p`) or "Nein". First poll silently seeds seen-set to avoid flood. Browser notifications fire when the tab is hidden (requires permission).
+
 Visit `/debug` for a live monitoring page showing WS status, recent events, the full API data flow, and a live log feed (last 300 entries, filterable by WS / REST / Warnings). Log entries are captured via `log_buffer.py` — a `logging.Handler` attached to the `tracker.*` logger tree at DEBUG level.
 
 **Prices — important invariant:** All stats (`min`, `max`, `lowest_5`, `median`, `avg`) use only **online+ingame** sellers, since those are the only actually tradeable offers. Falls back to all visible sell orders when no live sellers exist. Note: the WFM REST API status field can lag behind the website by minutes — occasional discrepancies are expected. See `fetcher.py:compute_price_stats`.

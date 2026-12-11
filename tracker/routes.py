@@ -16,12 +16,15 @@ from tracker.fetcher import (
     get_last_fetch_time,
     is_fetching,
     set_user_order_slugs,
+    set_user_orders_data,
+    get_user_orders_data,
     _run_user_order_slugs_refresh_loop,
     _run_top10_refresh_loop,
 )
 from tracker.market_auth import (
     create_order,
     delete_order,
+    update_order,
     fetch_user_orders,
     get_session_status,
     logout,
@@ -192,6 +195,9 @@ def api_wfm_orders():
     sell_slugs = {o["slug"] for o in orders if o.get("type") == "sell" and o.get("slug")}
     set_user_order_slugs(sell_slugs)
 
+    # Cache orders for the notifications endpoint
+    set_user_orders_data(orders)
+
     status_code = 200
     return jsonify(result), status_code
 
@@ -224,3 +230,75 @@ def api_wfm_delete_order(order_id):
     result = delete_order(order_id)
     status_code = 200 if result["success"] else 400
     return jsonify(result), status_code
+
+
+@bp.route("/api/wfm/order/<order_id>/visible", methods=["POST"])
+def api_wfm_set_order_visible(order_id):
+    data = request.get_json(silent=True) or {}
+    visible = bool(data.get("visible", True))
+    result = update_order(order_id, visible)
+    status_code = 200 if result["success"] else 400
+    return jsonify(result), status_code
+
+
+# ─── Notifications ───────────────────────────────────────────────────────────
+
+@bp.route("/api/notifications")
+def api_notifications():
+    from tracker.database import load_setting
+    from tracker.augment_data import AUGMENT_MODS
+    from tracker.market_auth import get_session_status
+
+    threshold = int(load_setting("notification_threshold") or 20)
+    if not get_session_status().get("logged_in"):
+        return jsonify({"notifications": [], "threshold": threshold})
+
+    prices = get_cached_prices()
+    user_orders = get_user_orders_data()
+    listed_slugs = {o["slug"] for o in user_orders if o.get("slug") and o.get("type") == "sell"}
+
+    slug_to_name = {data["slug"]: name for name, data in AUGMENT_MODS.items()}
+    notifications = []
+
+    # Undercut: sell orders where market min < user's price
+    for order in user_orders:
+        if order.get("type") != "sell" or not order.get("slug"):
+            continue
+        if order.get("undercut"):
+            notifications.append({
+                "type": "undercut",
+                "slug": order["slug"],
+                "mod_name": order.get("mod_name", order["slug"]),
+                "your_price": order.get("platinum"),
+                "market_min": order.get("market_min"),
+            })
+
+    # Profitable: not listed, median >= threshold
+    for slug, stats in prices.items():
+        if not stats or slug in listed_slugs:
+            continue
+        if stats.get("median", 0) >= threshold:
+            notifications.append({
+                "type": "profitable",
+                "slug": slug,
+                "mod_name": slug_to_name.get(slug, slug),
+                "median": stats["median"],
+                "min": stats["min"],
+                "suggested_price": max(1, stats["min"] - 1),
+            })
+
+    return jsonify({"notifications": notifications, "threshold": threshold})
+
+
+@bp.route("/api/settings/threshold", methods=["GET", "POST"])
+def api_settings_threshold():
+    from tracker.database import load_setting, save_setting
+    if request.method == "POST":
+        data = request.get_json(silent=True) or {}
+        try:
+            val = max(1, int(data.get("threshold", 20)))
+        except (ValueError, TypeError):
+            val = 20
+        save_setting("notification_threshold", str(val))
+        return jsonify({"threshold": val})
+    return jsonify({"threshold": int(load_setting("notification_threshold") or 20)})

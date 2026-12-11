@@ -46,6 +46,109 @@ Open **http://&lt;container-IP&gt;:5050** (IP is on the CT summary).
 
 ---
 
+## Updating an existing container
+
+Two approaches depending on how you want to update.
+
+---
+
+### Option A — image swap (rebuild rootfs, replace CT)
+
+Use this path when you need to replace the container from a newly built rootfs image. The container filesystem is replaced, so back up the application data first.
+
+**1. Build a new image on your Mac:**
+
+```bash
+./deploy/build-lxc-image.sh
+# Output: deploy/output/wf-augment-tracker-rootfs.tar.zst
+```
+
+**2. Upload to Proxmox:**
+
+```bash
+scp deploy/output/wf-augment-tracker-rootfs.tar.zst \
+  root@<PROXMOX-IP>:/var/lib/vz/template/cache/
+```
+
+**3. On the Proxmox host — backup DB, restore image, recover DB:**
+
+```bash
+VMID=<your-CT-id>   # e.g. 100
+
+# Backup DB out of the running container
+pct exec $VMID -- tar -czf /tmp/db-backup.tar.gz /var/lib/wf-augment-tracker/
+pct pull $VMID /tmp/db-backup.tar.gz /tmp/db-backup.tar.gz
+
+# Check storage name (value before the colon in the rootfs line)
+pct config $VMID | grep rootfs
+# e.g. "rootfs: local-lvm:vm-110-disk-0,size=8G" → storage is "local-lvm"
+
+# Also save the full config so you can recreate it identically
+pct config $VMID
+
+# Stop and destroy the old container
+pct stop $VMID
+pct destroy $VMID
+
+# Create fresh container from the new image
+# Adapt --net0, --memory, --cores etc. to match your saved config above
+pct create $VMID /var/lib/vz/template/cache/wf-augment-tracker-rootfs.tar.zst \
+  --storage local-lvm \
+  --hostname wf-augment-tracker \
+  --memory 128 \
+  --cores 1 \
+  --net0 "name=eth0,bridge=vmbr0,firewall=1,ip=dhcp,type=veth" \
+  --unprivileged 1 \
+  --features nesting=1 \
+  --swap 64
+
+# Restore DB into the fresh container and start it
+pct start $VMID
+pct push $VMID /tmp/db-backup.tar.gz /tmp/db-backup.tar.gz
+pct exec $VMID -- tar -xzf /tmp/db-backup.tar.gz -C /
+pct exec $VMID -- systemctl restart wf-augment-tracker
+pct exec $VMID -- systemctl status --no-pager wf-augment-tracker
+```
+
+> **Note:** `pct restore` expects a vzdump backup (with embedded CT config). The rootfs tarball produced by `build-lxc-image.sh` is a plain OS template — use `pct create` instead. Save your CT config (`pct config $VMID`) before destroying so you can recreate it with identical network/CPU/RAM settings.
+
+---
+
+### Option B — in-place update (git pull or rsync, no rebuild)
+
+Use this for quick updates when you don't want to rebuild the full image.
+
+**If the CT was installed from git:**
+
+```bash
+# Inside the CT (Proxmox console or SSH)
+cd /opt/wf-augment-tracker
+git pull
+
+# Only if requirements.txt changed:
+sudo -u wf-tracker venv/bin/pip install --no-cache-dir -r requirements.txt
+
+systemctl restart wf-augment-tracker
+```
+
+**If the CT was installed from rsync (no git inside):**
+
+Run from your Mac:
+
+```bash
+rsync -avz --exclude=.git --exclude=venv --exclude=__pycache__ --exclude="*.pyc" \
+  /path/to/warframe-augment-tracker/ \
+  root@<CT-IP>:/opt/wf-augment-tracker/
+
+# Then inside the CT:
+chown -R wf-tracker:wf-tracker /opt/wf-augment-tracker
+sudo -u wf-tracker /opt/wf-augment-tracker/venv/bin/pip install \
+  --no-cache-dir -r /opt/wf-augment-tracker/requirements.txt
+systemctl restart wf-augment-tracker
+```
+
+---
+
 ## Alternative: install into an existing Debian/Ubuntu CT
 
 If you already have an empty LXC (e.g. from a standard Debian template), you can install the app from inside the container:

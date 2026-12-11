@@ -503,6 +503,31 @@ def fetch_user_orders() -> dict:
         return {"success": False, "error": str(e)}
 
 
+def update_order(order_id: str, visible: bool) -> dict:
+    """Update an order's visibility on warframe.market via PATCH /v2/order/{id}."""
+    if not _jwt_token:
+        return {"success": False, "error": "Not logged in"}
+
+    headers = _auth_headers_with(_jwt_token)
+    headers["Content-Type"] = "application/json"
+
+    try:
+        resp = requests.patch(
+            f"{WFM_API_V2}/order/{order_id}",
+            json={"visible": visible},
+            headers=headers,
+            timeout=15,
+        )
+        if resp.status_code == 200:
+            logger.info("Updated order %s visible=%s", order_id, visible)
+            return {"success": True}
+        logger.warning("Update order %s → HTTP %d", order_id, resp.status_code)
+        return {"success": False, "error": f"HTTP {resp.status_code}"}
+    except requests.RequestException as e:
+        logger.warning("Update order request failed: %s", e)
+        return {"success": False, "error": str(e)}
+
+
 def delete_order(order_id: str) -> dict:
     """Delete an order on warframe.market."""
     if not _jwt_token:

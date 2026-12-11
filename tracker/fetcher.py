@@ -186,6 +186,23 @@ def fetch_all_prices() -> None:
         _fetch_in_progress_event.clear()
 
 
+# ─── User-order cache (for notifications) ───────────────────────────────────
+
+_user_orders_data: list = []
+_user_orders_data_lock = threading.Lock()
+
+
+def set_user_orders_data(orders: list) -> None:
+    with _user_orders_data_lock:
+        _user_orders_data.clear()
+        _user_orders_data.extend(orders)
+
+
+def get_user_orders_data() -> list:
+    with _user_orders_data_lock:
+        return list(_user_orders_data)
+
+
 # ─── User-order slugs refresh (every 1 min, only those items) ─────────────
 
 def set_user_order_slugs(slugs: set) -> None:

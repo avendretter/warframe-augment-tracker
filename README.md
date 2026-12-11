@@ -11,7 +11,7 @@ A self-hosted web tool that helps Warframe players find the most profitable augm
 
 ## Features
 
-- **Live market prices** — Fetches real-time sell order data from the warframe.market v2 API for all 181 syndicate augment mods
+- **Live market prices** — Fetches real-time sell order data from the warframe.market v2 API for all 201 syndicate augment mods
 - **Price statistics** — Min, median, and average prices plus live/total seller counts
 - **Syndicate filtering** — Multi-select individual syndicates to see only their mods
 - **Search** — Filter by mod name, warframe, or syndicate
@@ -23,7 +23,7 @@ A self-hosted web tool that helps Warframe players find the most profitable augm
 
 ## How It Works
 
-1. On first page load, the app fetches live sell orders for every augment mod from the warframe.market API (~181 requests, rate-limited to ~3/sec)
+1. On first page load, the app fetches live sell orders for every augment mod from the warframe.market API (~201 requests, rate-limited to ~3/sec)
 2. Orders are filtered to online/in-game sellers, then price stats (min, median, avg) are computed
 3. Each fetch is saved as a snapshot in the SQLite database
 4. The frontend polls for updates every 30 seconds and shows a live progress bar during fetches
@@ -39,7 +39,7 @@ A self-hosted web tool that helps Warframe players find the most profitable augm
 │   ├── database.py           # SQLite persistence layer
 │   ├── fetcher.py            # warframe.market API client & price cache
 │   ├── routes.py             # Flask routes (Blueprint)
-│   ├── augment_data.py       # 181 augment mods, warframe→syndicate mappings
+│   ├── augment_data.py       # 201 augment mods, warframe→syndicate mappings
 │   ├── static/
 │   │   └── favicon.svg
 │   └── templates/
@@ -134,8 +134,8 @@ All configuration is via environment variables (see `tracker/config.py`):
   "cache_age_seconds": 120,
   "fetching": false,
   "fetch_progress": null,
-  "last_updated": "2026-02-11T16:00:00+00:00",
-  "total_mods": 181
+  "last_updated": "2026-10-08T16:00:00+00:00",
+  "total_mods": 201
 }
 ```
 
@@ -144,7 +144,7 @@ All configuration is via environment variables (see `tracker/config.py`):
 - **Mod list & syndicate assignments** — [Warframe Wiki: Augment Mods](https://wiki.warframe.com/w/Warframe_Augment_Mods/PvE)
 - **Market prices** — [warframe.market v2 API](https://api.warframe.market/v2)
 
-The mod catalog in `tracker/augment_data.py` covers all **181 augment mods** across **55 warframes** that are purchasable from the six syndicates:
+The mod catalog in `tracker/augment_data.py` covers all **201 augment mods** across **63 warframes** that are purchasable from the six syndicates:
 
 | Syndicate | Alliance |
 |---|---|
