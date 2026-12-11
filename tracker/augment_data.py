@@ -6,7 +6,7 @@ Sources:
   - https://wiki.warframe.com/w/Warframe_Augment_Mods/PvE  (mod list + syndicates)
   - https://api.warframe.market/v2/items/{slug}              (slug verification)
 
-All slugs verified against warframe.market v2 API on 2026-02-11.
+New entries' slugs verified against warframe.market v2 API on 2026-10-08.
 Syndicates are per-warframe: every augment for a given frame is sold by
 BOTH of its listed syndicates (one from each alliance group).
 """
@@ -30,9 +30,11 @@ _FRAME_SYNDICATES = {
     "Atlas":            [SM, RV],
     "Banshee":          [CS, PS],
     "Baruuk":           [AH, NL],
+    "Caliban":          [CS, PS],
     "Chroma":           [CS, PS],
     "Citrine":          [SM, RV],
     "Dagath":           [RV, PS],
+    "Dante":            [AH, CS],
     "Ember":            [SM, RV],
     "Equinox":          [AH, NL],
     "Excalibur":        [AH, SM],
@@ -48,7 +50,9 @@ _FRAME_SYNDICATES = {
     "Hydroid":          [CS, NL],
     "Inaros":           [AH, PS],
     "Ivara":            [CS, PS],
+    "Jade":             [AH, RV],
     "Khora":            [SM, RV],
+    "Koumei":           [AH, NL],
     "Kullervo":         [SM, NL],
     "Lavos":            [NL, RV],
     "Limbo":            [AH, CS],
@@ -59,10 +63,12 @@ _FRAME_SYNDICATES = {
     "Nekros":           [RV, PS],
     "Nezha":            [CS, SM],
     "Nidus":            [SM, PS],
+    "Nokko":            [PS, RV],
     "Nova":             [CS, SM],
     "Nyx":              [AH, NL],
     "Oberon":           [SM, NL],
     "Octavia":          [CS, NL],
+    "Oraxia":           [CS, NL],
     "Protea":           [AH, PS],
     "Qorvex":           [CS, SM],
     "Revenant":         [CS, PS],
@@ -70,8 +76,10 @@ _FRAME_SYNDICATES = {
     "Saryn":            [SM, RV],
     "Sevagoth":         [CS, PS],
     "Styanax":          [AH, NL],
+    "Temple":           [NL, SM],
     "Titania":          [RV, NL],
     "Trinity":          [NL, PS],
+    "Uriel":            [PS, SM],
     "Valkyr":           [NL, PS],
     "Vauban":           [CS, PS],
     "Volt":             [AH, RV],
@@ -120,6 +128,9 @@ AUGMENT_MODS = {
     "Endless Lullaby":        _mod("Baruuk", "endless_lullaby"),
     "Reactive Storm":         _mod("Baruuk", "reactive_storm"),
 
+    # ── Caliban  (CS / PS) ─────────────────────────────────────────────
+    "Razor Mortar":           _mod("Caliban", "razor_mortar"),
+
     # ── Chroma  (CS / PS) ──────────────────────────────────────────────
     "Afterburn":              _mod("Chroma", "afterburn"),
     "Everlasting Ward":       _mod("Chroma", "everlasting_ward"),
@@ -129,9 +140,13 @@ AUGMENT_MODS = {
 
     # ── Citrine  (SM / RV) ─────────────────────────────────────────────
     "Recrystalize":           _mod("Citrine", "recrystalize"),
+    "Prismatic Companion":    _mod("Citrine", "prismatic_companion"),
 
     # ── Dagath  (RV / PS) ──────────────────────────────────────────────
     "Spectral Spirit":        _mod("Dagath", "spectral_spirit"),
+
+    # ── Dante  (AH / CS) ───────────────────────────────────────────────
+    "Noctua Swarm":           _mod("Dante", "noctua_swarm"),
 
     # ── Ember  (SM / RV) ───────────────────────────────────────────────
     "Fireball Frenzy":        _mod("Ember", "fireball_frenzy"),
@@ -160,6 +175,7 @@ AUGMENT_MODS = {
     "Ice Wave Impedance":     _mod("Frost", "ice_wave_impedance"),
     "Chilling Globe":         _mod("Frost", "chilling_globe"),
     "Icy Avalanche":          _mod("Frost", "icy_avalanche"),
+    "Cold Front":             _mod("Frost", "cold_front"),
 
     # ── Gara  (AH / NL) ────────────────────────────────────────────────
     "Shattered Storm":        _mod("Gara", "shattered_storm"),
@@ -180,10 +196,13 @@ AUGMENT_MODS = {
     "Hearty Nourishment":     _mod("Grendel", "hearty_nourishment"),
     "Catapult":               _mod("Grendel", "catapult"),
     "Gastro":                 _mod("Grendel", "gastro"),
+    "Gastroparesis":          _mod("Grendel", "gastroparesis"),
 
     # ── Gyre  (AH / PS) ────────────────────────────────────────────────
     "Coil Recharge":          _mod("Gyre", "coil_recharge"),
     "Cathode Current":        _mod("Gyre", "cathode_current"),
+    "Conductive Sphere":      _mod("Gyre", "conductive_sphere"),
+    "Reverse Rotorswell":     _mod("Gyre", "reverse_rotorswell"),
 
     # ── Harrow  (AH / RV) ──────────────────────────────────────────────
     "Tribunal":               _mod("Harrow", "tribunal"),
@@ -212,17 +231,26 @@ AUGMENT_MODS = {
     "Infiltrate":             _mod("Ivara", "infiltrate"),
     "Concentrated Arrow":     _mod("Ivara", "concentrated_arrow"),
 
+    # ── Jade  (AH / RV) ────────────────────────────────────────────────
+    "Jade's Judgment":        _mod("Jade", "jades_judgment"),
+
     # ── Khora  (SM / RV) ───────────────────────────────────────────────
     "Accumulating Whipclaw":  _mod("Khora", "accumulating_whipclaw"),
     "Venari Bodyguard":       _mod("Khora", "venari_bodyguard"),
     "Pilfering Strangledome": _mod("Khora", "pilfering_strangledome"),
 
+    # ── Koumei  (AH / NL) ──────────────────────────────────────────────
+    "Omikuji's Fortune":      _mod("Koumei", "omikujis_fortune"),
+    "Kumihimo Loading":       _mod("Koumei", "kumihimo_loading"),
+
     # ── Kullervo  (SM / NL) ────────────────────────────────────────────
     "Wrath of Ukko":          _mod("Kullervo", "wrath_of_ukko"),
+    "Volatile Recompense":    _mod("Kullervo", "volatile_recompense"),
 
     # ── Lavos  (NL / RV) ───────────────────────────────────────────────
     "Valence Formation":      _mod("Lavos", "valence_formation"),
     "Swift Bite":             _mod("Lavos", "swift_bite"),
+    "Lingering Transmutation": _mod("Lavos", "lingering_transmutation"),
 
     # ── Limbo  (AH / CS) ───────────────────────────────────────────────
     "Rift Haven":             _mod("Limbo", "rift_haven"),
@@ -273,6 +301,9 @@ AUGMENT_MODS = {
     "Parasitic Vitality":     _mod("Nidus", "parasitic_vitality"),
     "Insatiable":             _mod("Nidus", "insatiable"),
 
+    # ── Nokko  (PS / RV) ───────────────────────────────────────────────
+    "Reroot Rampage":         _mod("Nokko", "reroot_rampage"),
+
     # ── Nova  (CS / SM) ────────────────────────────────────────────────
     "Neutron Star":           _mod("Nova", "neutron_star"),
     "Antimatter Absorb":      _mod("Nova", "antimatter_absorb"),
@@ -295,6 +326,9 @@ AUGMENT_MODS = {
     "Partitioned Mallet":     _mod("Octavia", "partitioned_mallet"),
     "Conductor":              _mod("Octavia", "conductor"),
 
+    # ── Oraxia  (CS / NL) ──────────────────────────────────────────────
+    "Brood's Oversurge":      _mod("Oraxia", "broods_oversurge"),
+
     # ── Protea  (AH / PS) ──────────────────────────────────────────────
     "Repair Dispensary":      _mod("Protea", "repair_dispensary"),
     "Temporal Erosion":       _mod("Protea", "temporal_erosion"),
@@ -302,6 +336,7 @@ AUGMENT_MODS = {
 
     # ── Qorvex  (CS / SM) ──────────────────────────────────────────────
     "Wrecking Wall":          _mod("Qorvex", "wrecking_wall"),
+    "Fused Crucible":         _mod("Qorvex", "fused_crucible"),
 
     # ── Revenant  (CS / PS) ────────────────────────────────────────────
     "Thrall Pact":            _mod("Revenant", "thrall_pact"),
@@ -327,6 +362,10 @@ AUGMENT_MODS = {
     # ── Styanax  (AH / NL) ─────────────────────────────────────────────
     "Axios Javelineers":      _mod("Styanax", "axios_javelineers"),
     "Intrepid Stand":         _mod("Styanax", "intrepid_stand"),
+    "Tharros Lethality":      _mod("Styanax", "tharros_lethality"),
+
+    # ── Temple  (NL / SM) ──────────────────────────────────────────────
+    "Rhythm Guard":           _mod("Temple", "rhythm_guard"),
 
     # ── Titania  (RV / NL) ─────────────────────────────────────────────
     "Spellbound Harvest":     _mod("Titania", "spellbound_harvest"),
@@ -339,6 +378,9 @@ AUGMENT_MODS = {
     "Vampire Leech":          _mod("Trinity", "vampire_leech"),
     "Abating Link":           _mod("Trinity", "abating_link"),
     "Champion's Blessing":    _mod("Trinity", "champions_blessing"),
+
+    # ── Uriel  (PS / SM) ───────────────────────────────────────────────
+    "Infernum":               _mod("Uriel", "infernum"),
 
     # ── Valkyr  (NL / PS) ──────────────────────────────────────────────
     "Swing Line":             _mod("Valkyr", "swing_line"),
@@ -365,6 +407,7 @@ AUGMENT_MODS = {
     # ── Wisp  (CS / NL) ────────────────────────────────────────────────
     "Fused Reservoir":        _mod("Wisp", "fused_reservoir"),
     "Critical Surge":         _mod("Wisp", "critical_surge"),
+    "Cataclysmic Gate":       _mod("Wisp", "cataclysmic_gate"),
 
     # ── Wukong  (AH / NL) ──────────────────────────────────────────────
     "Celestial Stomp":        _mod("Wukong", "celestial_stomp"),
@@ -374,6 +417,7 @@ AUGMENT_MODS = {
     # ── Xaku  (CS / SM) ────────────────────────────────────────────────
     "Vampiric Grasp":         _mod("Xaku", "vampiric_grasp"),
     "The Relentless Lost":    _mod("Xaku", "the_relentless_lost"),
+    "Untime Rift":            _mod("Xaku", "untime_rift"),
 
     # ── Yareli  (CS / NL) ──────────────────────────────────────────────
     "Merulina Guardian":      _mod("Yareli", "merulina_guardian"),

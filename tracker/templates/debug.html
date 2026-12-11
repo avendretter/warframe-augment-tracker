@@ -1,0 +1,812 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WFM Debug — Augment Tracker</title>
+<style>
+  :root {
+    --bg: #07111e;
+    --bg-card: #0d1d31;
+    --bg-code: #050e1a;
+    --border: #162a44;
+    --text: #c8d8ec;
+    --text-dim: #5a7a9e;
+    --text-head: #e8f0f8;
+    --accent: #3fefc8;
+    --red: #e05a5a;
+    --amber: #f0b84a;
+    --blue: #5b9cf6;
+    --muted: #8aaccc;
+    --green: #4cde8c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Courier New', Courier, monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 24px;
+  }
+
+  h1 {
+    color: var(--accent);
+    font-size: 18px;
+    letter-spacing: 0.05em;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    color: var(--text-dim);
+    font-size: 11px;
+    margin-bottom: 28px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 900px) {
+    .grid { grid-template-columns: 1fr; }
+  }
+
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px;
+  }
+
+  .card-title {
+    color: var(--text-dim);
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* ── Status indicator dot ───────────────── */
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+  }
+  .dot.green { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot.red   { background: var(--red);   box-shadow: 0 0 6px var(--red); }
+  .dot.amber { background: var(--amber); box-shadow: 0 0 4px var(--amber); }
+
+  /* ── Stat rows ──────────────────────────── */
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { color: var(--text-dim); }
+  .stat-value { color: var(--text-head); font-variant-numeric: tabular-nums; }
+  .stat-value.accent { color: var(--accent); }
+  .stat-value.amber  { color: var(--amber); }
+  .stat-value.red    { color: var(--red); }
+  .stat-value.green  { color: var(--green); }
+
+  /* ── Architecture diagram ───────────────── */
+  .arch {
+    grid-column: 1 / -1;
+    font-size: 12px;
+  }
+
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    overflow-x: auto;
+    padding: 12px 0;
+  }
+
+  .flow-box {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 10px 14px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .flow-box .label {
+    color: var(--text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 4px;
+  }
+  .flow-box .name {
+    color: var(--text-head);
+    font-weight: bold;
+  }
+  .flow-box .detail {
+    color: var(--muted);
+    font-size: 11px;
+    margin-top: 2px;
+  }
+
+  .arrow {
+    color: var(--text-dim);
+    padding: 0 8px;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .flow-section {
+    margin-bottom: 20px;
+  }
+  .flow-section-title {
+    color: var(--text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+
+  /* ── Event feed ─────────────────────────── */
+  .event-feed {
+    grid-column: 1 / -1;
+  }
+
+  #event-list {
+    list-style: none;
+    max-height: 360px;
+    overflow-y: auto;
+  }
+
+  .event-item {
+    display: grid;
+    grid-template-columns: 90px 1fr 60px 100px 80px;
+    gap: 8px;
+    padding: 5px 0;
+    border-bottom: 1px solid var(--border);
+    align-items: center;
+    font-size: 12px;
+    animation: fadeIn 0.3s ease;
+  }
+  .event-item:last-child { border-bottom: none; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(-4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .ev-time  { color: var(--text-dim); font-size: 11px; }
+  .ev-slug  { color: var(--accent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev-plat  { color: var(--amber); font-variant-numeric: tabular-nums; text-align: right; }
+  .ev-user  { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ev-status {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 3px;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .ev-status.ingame  { background: #0d3020; color: var(--green); }
+  .ev-status.online  { background: #12284a; color: var(--blue); }
+  .ev-status.offline { background: #1a1a1a; color: var(--text-dim); }
+
+  .empty-feed {
+    color: var(--text-dim);
+    text-align: center;
+    padding: 32px 0;
+    font-size: 12px;
+  }
+
+  /* ── API endpoint table ─────────────────── */
+  .ep-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .ep-table th {
+    color: var(--text-dim);
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    text-align: left;
+    padding: 4px 0 8px;
+    border-bottom: 1px solid var(--border);
+  }
+  .ep-table td {
+    padding: 7px 0;
+    border-bottom: 1px solid #0d1a2a;
+    vertical-align: top;
+  }
+  .ep-table tr:last-child td { border-bottom: none; }
+  .ep-method {
+    font-size: 10px;
+    font-weight: bold;
+    padding: 1px 5px;
+    border-radius: 3px;
+    white-space: nowrap;
+  }
+  .ep-method.get  { background: #0d2a12; color: var(--green); }
+  .ep-method.post { background: #12284a; color: var(--blue); }
+  .ep-method.del  { background: #2a0d0d; color: var(--red); }
+  .ep-path  { color: var(--accent); padding: 0 10px; white-space: nowrap; }
+  .ep-desc  { color: var(--muted); }
+
+  /* ── WS message box ─────────────────────── */
+  pre.msg-box {
+    background: var(--bg-code);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 12px;
+    font-size: 11px;
+    line-height: 1.6;
+    overflow-x: auto;
+    color: var(--muted);
+    margin-top: 10px;
+  }
+  pre.msg-box .key   { color: var(--blue); }
+  pre.msg-box .str   { color: var(--green); }
+  pre.msg-box .num   { color: var(--amber); }
+  pre.msg-box .bool  { color: var(--accent); }
+  pre.msg-box .dim   { color: var(--text-dim); }
+
+  /* ── Refresh button ─────────────────────── */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  #last-refresh {
+    color: var(--text-dim);
+    font-size: 11px;
+    margin-left: auto;
+  }
+  .btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    border-radius: 4px;
+    padding: 5px 12px;
+    cursor: pointer;
+    font-size: 12px;
+    font-family: inherit;
+    transition: border-color 0.15s, color 0.15s;
+  }
+  .btn:hover { border-color: var(--accent); color: var(--accent); }
+
+  .badge {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    background: var(--bg-code);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    margin-left: 4px;
+  }
+
+  /* ── Log panel ──────────────────────────── */
+  .log-panel {
+    grid-column: 1 / -1;
+  }
+
+  .log-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-dim);
+    border-radius: 3px;
+    padding: 3px 9px;
+    cursor: pointer;
+    font-size: 11px;
+    font-family: inherit;
+    transition: border-color 0.15s, color 0.15s, background 0.15s;
+  }
+  .filter-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .filter-btn.active {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: var(--bg);
+  }
+
+  #log-list {
+    list-style: none;
+    max-height: 400px;
+    overflow-y: auto;
+    font-size: 11px;
+    font-family: 'Courier New', Courier, monospace;
+  }
+
+  .log-entry {
+    display: grid;
+    grid-template-columns: 80px 55px 130px 1fr;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px solid #0a1520;
+    align-items: baseline;
+  }
+  .log-entry:last-child { border-bottom: none; }
+  .log-entry.hidden { display: none; }
+
+  .log-time  { color: var(--text-dim); }
+  .log-level {
+    font-size: 10px;
+    font-weight: bold;
+    padding: 1px 4px;
+    border-radius: 3px;
+    text-align: center;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .log-level.INFO    { background: #0d2040; color: var(--blue); }
+  .log-level.WARNING { background: #2a1a00; color: var(--amber); }
+  .log-level.ERROR   { background: #2a0808; color: var(--red); }
+  .log-level.DEBUG   { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+
+  .log-source {
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .log-source.ws      { color: var(--accent); }
+  .log-source.rest    { color: var(--blue); }
+
+  .log-msg {
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .log-msg.warn { color: var(--amber); }
+  .log-msg.err  { color: var(--red); }
+</style>
+</head>
+<body>
+
+<h1>WFM Debug Monitor</h1>
+<p class="subtitle">WebSocket + REST API status — auto-refresh alle 5s</p>
+
+<div class="toolbar">
+  <button class="btn" onclick="refresh()">Jetzt aktualisieren</button>
+  <span id="last-refresh">Lädt…</span>
+</div>
+
+<div class="grid">
+
+  <!-- WebSocket Status -->
+  <div class="card">
+    <div class="card-title">
+      <span class="dot" id="ws-dot"></span>
+      WebSocket
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Endpoint</span>
+      <span class="stat-value" style="font-size:11px">wss://ws.warframe.market/socket</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Subprotocol</span>
+      <span class="stat-value accent">wfm</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Status</span>
+      <span class="stat-value" id="ws-status">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Refresh Queue</span>
+      <span class="stat-value" id="ws-queue">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Subscribed Route</span>
+      <span class="stat-value" style="font-size:11px;color:var(--muted)">@wfm|cmd/subscribe/newOrders</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Event Route</span>
+      <span class="stat-value" style="font-size:11px;color:var(--muted)">@wfm|event/subscriptions/newOrder</span>
+    </div>
+  </div>
+
+  <!-- REST API Status -->
+  <div class="card">
+    <div class="card-title">
+      <span class="dot amber" id="rest-dot"></span>
+      REST API
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Base URL</span>
+      <span class="stat-value" style="font-size:11px">api.warframe.market/v2</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Fetch Status</span>
+      <span class="stat-value" id="fetch-status">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Fortschritt</span>
+      <span class="stat-value" id="fetch-progress">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Letzter Full-Fetch</span>
+      <span class="stat-value" id="last-fetch">—</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Rate Limit</span>
+      <span class="stat-value muted">0.35s / Request</span>
+    </div>
+    <div class="stat-row">
+      <span class="stat-label">Filter</span>
+      <span class="stat-value" style="font-size:11px;color:var(--muted)">online + ingame Sellers only</span>
+    </div>
+  </div>
+
+  <!-- Data Flow -->
+  <div class="card arch">
+    <div class="card-title">Datenfluss</div>
+
+    <div class="flow-section">
+      <div class="flow-section-title">WebSocket Pfad (Echtzeit)</div>
+      <div class="flow">
+        <div class="flow-box">
+          <div class="label">WFM Server</div>
+          <div class="name">ws.warframe.market</div>
+          <div class="detail">neues Angebot gepostet</div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="flow-box">
+          <div class="label">WS Client</div>
+          <div class="name">websocket_client.py</div>
+          <div class="detail">filtert auf Augment itemIds</div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="flow-box">
+          <div class="label">Refresh Queue</div>
+          <div class="name">_ws_deque</div>
+          <div class="detail">dedupiziert nach Slug</div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="flow-box">
+          <div class="label">REST Fetch</div>
+          <div class="name">fetcher.py</div>
+          <div class="detail">vollständige Preisstatistik</div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="flow-box">
+          <div class="label">Cache + DB</div>
+          <div class="name">_price_cache</div>
+          <div class="detail">SQLite Snapshot</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-section">
+      <div class="flow-section-title">REST Pfad (Batch, alle 5 Min)</div>
+      <div class="flow">
+        <div class="flow-box">
+          <div class="label">Startup / TTL</div>
+          <div class="name">fetch_all_prices()</div>
+          <div class="detail">201 Mods sequentiell</div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="flow-box">
+          <div class="label">Orders Endpoint</div>
+          <div class="name">/v2/orders/item/{slug}</div>
+          <div class="detail">alle Angebote für ein Item</div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="flow-box">
+          <div class="label">compute_price_stats()</div>
+          <div class="name">min / median / avg</div>
+          <div class="detail">nur online+ingame Seller</div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="flow-box">
+          <div class="label">Cache + DB</div>
+          <div class="name">_price_cache</div>
+          <div class="detail">SQLite Snapshot</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="flow-section">
+      <div class="flow-section-title">Top-10 Loop (dauerhaft)</div>
+      <div class="flow">
+        <div class="flow-box">
+          <div class="label">_run_top10_refresh_loop</div>
+          <div class="name">Top 10 nach Median</div>
+          <div class="detail">Round-Robin, rate-limited</div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="flow-box">
+          <div class="label">REST Fetch</div>
+          <div class="name">/v2/orders/item/{slug}</div>
+          <div class="detail">0.35s Delay zwischen Slugs</div>
+        </div>
+        <span class="arrow">→</span>
+        <div class="flow-box">
+          <div class="label">Cache Update</div>
+          <div class="name">_price_cache[slug]</div>
+          <div class="detail">ohne Full-Fetch Lock</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WebSocket Messages -->
+  <div class="card">
+    <div class="card-title">WebSocket — Subscribe Nachricht</div>
+    <pre class="msg-box"><span class="dim">{</span>
+  <span class="key">"route"</span>: <span class="str">"@wfm|cmd/subscribe/newOrders"</span>,
+  <span class="key">"id"</span>:    <span class="str">"&lt;uuid4&gt;"</span>,
+  <span class="key">"payload"</span>: <span class="dim">{</span>
+    <span class="key">"platform"</span>:  <span class="str">"pc"</span>,
+    <span class="key">"crossplay"</span>: <span class="bool">true</span>
+  <span class="dim">}</span>
+<span class="dim">}</span></pre>
+  </div>
+
+  <div class="card">
+    <div class="card-title">WebSocket — Event Payload</div>
+    <pre class="msg-box"><span class="dim">{</span>
+  <span class="key">"route"</span>:   <span class="str">"@wfm|event/subscriptions/newOrder"</span>,
+  <span class="key">"payload"</span>: <span class="dim">{</span>
+    <span class="key">"id"</span>:       <span class="str">"&lt;order-uuid&gt;"</span>,
+    <span class="key">"type"</span>:     <span class="str">"sell"</span>,
+    <span class="key">"platinum"</span>: <span class="num">15</span>,
+    <span class="key">"quantity"</span>: <span class="num">1</span>,
+    <span class="key">"visible"</span>:  <span class="bool">true</span>,
+    <span class="key">"itemId"</span>:   <span class="str">"682dfb88…"</span>,  <span class="dim">← UUID, nicht Slug</span>
+    <span class="key">"user"</span>: <span class="dim">{</span>
+      <span class="key">"ingameName"</span>: <span class="str">"Spieler123"</span>,
+      <span class="key">"status"</span>:     <span class="str">"ingame"</span>
+    <span class="dim">}</span>
+  <span class="dim">}</span>
+<span class="dim">}</span></pre>
+  </div>
+
+  <!-- REST Endpoints -->
+  <div class="card arch">
+    <div class="card-title">REST Endpoints — Genutzte API-Calls</div>
+    <table class="ep-table">
+      <thead>
+        <tr>
+          <th>Method</th>
+          <th>Pfad</th>
+          <th>Zweck</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="ep-method get">GET</span></td>
+          <td class="ep-path">/v2/orders/item/{slug}</td>
+          <td class="ep-desc">Alle Angebote für ein Item — Basis für Preisstatistik</td>
+        </tr>
+        <tr>
+          <td><span class="ep-method get">GET</span></td>
+          <td class="ep-path">/v2/items/{slug}</td>
+          <td class="ep-desc">Item-UUID auflösen (Prewarm, einmalig je Slug)</td>
+        </tr>
+        <tr>
+          <td><span class="ep-method get">GET</span></td>
+          <td class="ep-path">/v1/items</td>
+          <td class="ep-desc">Bulk-Cache aller Items (UUID ↔ Slug, startup)</td>
+        </tr>
+        <tr>
+          <td><span class="ep-method get">GET</span></td>
+          <td class="ep-path">/v2/me</td>
+          <td class="ep-desc">Login-Verifizierung mit JWT-Cookie</td>
+        </tr>
+        <tr>
+          <td><span class="ep-method get">GET</span></td>
+          <td class="ep-path">/v2/orders/user/{name}</td>
+          <td class="ep-desc">Eigene aktive Angebote abrufen</td>
+        </tr>
+        <tr>
+          <td><span class="ep-method post">POST</span></td>
+          <td class="ep-path">/v2/order</td>
+          <td class="ep-desc">Neues Angebot erstellen</td>
+        </tr>
+        <tr>
+          <td><span class="ep-method del">DEL</span></td>
+          <td class="ep-path">/v2/order/{id}</td>
+          <td class="ep-desc">Angebot löschen</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Live Log Feed -->
+  <div class="card log-panel">
+    <div class="card-title">
+      Live Logs (WS + REST)
+      <span class="badge" id="log-count">0</span>
+    </div>
+    <div class="log-toolbar">
+      <button class="filter-btn active" data-filter="all">Alle</button>
+      <button class="filter-btn" data-filter="ws">WebSocket</button>
+      <button class="filter-btn" data-filter="rest">REST</button>
+      <button class="filter-btn" data-filter="warn">Warnings</button>
+      <button class="filter-btn" style="margin-left:auto" onclick="clearLogs()">Leeren</button>
+    </div>
+    <ul id="log-list">
+      <li class="empty-feed">Warte auf Log-Einträge…</li>
+    </ul>
+  </div>
+
+  <!-- Live Event Feed -->
+  <div class="card event-feed">
+    <div class="card-title">
+      Live WS-Events (gefiltert auf Augment Mods)
+      <span class="badge" id="event-count">0</span>
+    </div>
+    <div style="display:grid;grid-template-columns:90px 1fr 60px 100px 80px;gap:8px;padding:0 0 6px;border-bottom:1px solid var(--border);margin-bottom:4px">
+      <span style="color:var(--text-dim);font-size:10px;text-transform:uppercase;letter-spacing:.08em">Zeit</span>
+      <span style="color:var(--text-dim);font-size:10px;text-transform:uppercase;letter-spacing:.08em">Mod</span>
+      <span style="color:var(--text-dim);font-size:10px;text-transform:uppercase;letter-spacing:.08em;text-align:right">Platin</span>
+      <span style="color:var(--text-dim);font-size:10px;text-transform:uppercase;letter-spacing:.08em">Seller</span>
+      <span style="color:var(--text-dim);font-size:10px;text-transform:uppercase;letter-spacing:.08em">Status</span>
+    </div>
+    <ul id="event-list">
+      <li class="empty-feed">Warte auf WebSocket-Verbindung…</li>
+    </ul>
+  </div>
+
+</div>
+
+<script>
+  function fmtTime(ts) {
+    const d = new Date(ts * 1000);
+    return d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  }
+
+  function fmtRelative(isoStr) {
+    if (!isoStr) return '—';
+    const diff = Math.round((Date.now() - new Date(isoStr)) / 1000);
+    if (diff < 60) return `vor ${diff}s`;
+    if (diff < 3600) return `vor ${Math.round(diff / 60)}min`;
+    return `vor ${Math.round(diff / 3600)}h`;
+  }
+
+  // ── Log panel ────────────────────────────────────────────────────────
+  let _activeFilter = 'all';
+  let _logSnapshot = [];
+
+  document.querySelectorAll('.filter-btn[data-filter]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-btn[data-filter]').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      _activeFilter = btn.dataset.filter;
+      applyLogFilter();
+    });
+  });
+
+  function clearLogs() {
+    _logSnapshot = [];
+    document.getElementById('log-list').innerHTML = '<li class="empty-feed">Geleert.</li>';
+    document.getElementById('log-count').textContent = '0';
+  }
+
+  function sourceCategory(source) {
+    if (source.includes('websocket')) return 'ws';
+    if (source.includes('fetcher') || source.includes('market_auth')) return 'rest';
+    return 'other';
+  }
+
+  function applyLogFilter() {
+    const list = document.getElementById('log-list');
+    const items = list.querySelectorAll('.log-entry');
+    items.forEach(li => {
+      const cat = li.dataset.cat;
+      const lvl = li.dataset.lvl;
+      let visible = true;
+      if (_activeFilter === 'ws')   visible = cat === 'ws';
+      if (_activeFilter === 'rest') visible = cat === 'rest';
+      if (_activeFilter === 'warn') visible = lvl === 'WARNING' || lvl === 'ERROR';
+      li.classList.toggle('hidden', !visible);
+    });
+  }
+
+  function renderLogs(entries) {
+    if (!entries || entries.length === 0) return;
+    _logSnapshot = entries;
+    document.getElementById('log-count').textContent = entries.length;
+    const list = document.getElementById('log-list');
+    list.innerHTML = entries.map(e => {
+      const t = new Date(e.ts * 1000).toLocaleTimeString('de-DE', {
+        hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+      const lvl = e.level || 'INFO';
+      const cat = sourceCategory(e.source || '');
+      const msgClass = lvl === 'WARNING' ? 'warn' : lvl === 'ERROR' ? 'err' : '';
+      return `<li class="log-entry" data-cat="${cat}" data-lvl="${lvl}">
+        <span class="log-time">${t}</span>
+        <span class="log-level ${lvl}">${lvl}</span>
+        <span class="log-source ${cat}" title="${e.source}">${e.source}</span>
+        <span class="log-msg ${msgClass}">${e.msg.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span>
+      </li>`;
+    }).join('');
+    applyLogFilter();
+  }
+
+  // ── Main refresh ────────────────────────────────────────────────────
+  async function refresh() {
+    try {
+      const r = await fetch('/api/debug');
+      const d = await r.json();
+
+      // WebSocket status
+      const ws = d.websocket;
+      const dot = document.getElementById('ws-dot');
+      dot.className = 'dot ' + (ws.connected ? 'green' : 'red');
+      document.getElementById('ws-status').textContent = ws.connected ? 'Verbunden' : 'Getrennt';
+      document.getElementById('ws-status').style.color = ws.connected ? 'var(--green)' : 'var(--red)';
+      document.getElementById('ws-queue').textContent = ws.refresh_queue_size + ' ausstehend';
+
+      // REST fetch status
+      const fetchData = d.fetch;
+      const fsEl = document.getElementById('fetch-status');
+      const restDot = document.getElementById('rest-dot');
+      if (fetchData.in_progress) {
+        fsEl.textContent = 'Läuft…';
+        fsEl.className = 'stat-value amber';
+        restDot.className = 'dot amber';
+        const p = fetchData.progress;
+        document.getElementById('fetch-progress').textContent = p ? `${p.current}/${p.total}` : '—';
+      } else {
+        fsEl.textContent = 'Bereit';
+        fsEl.className = 'stat-value green';
+        restDot.className = 'dot green';
+        document.getElementById('fetch-progress').textContent = '—';
+      }
+      document.getElementById('last-fetch').textContent = fmtRelative(fetchData.last_updated);
+
+      // Event feed
+      const events = ws.recent_events || [];
+      document.getElementById('event-count').textContent = events.length;
+      const list = document.getElementById('event-list');
+      if (events.length === 0) {
+        list.innerHTML = '<li class="empty-feed">Noch keine Events — WS wartet auf Augment-Orders…</li>';
+      } else {
+        list.innerHTML = events.map(ev => {
+          const statusClass = ev.status === 'ingame' ? 'ingame' : ev.status === 'online' ? 'online' : 'offline';
+          return `<li class="event-item">
+            <span class="ev-time">${fmtTime(ev.ts)}</span>
+            <span class="ev-slug" title="${ev.slug}">${ev.slug.replace(/_/g, ' ')}</span>
+            <span class="ev-plat">${ev.platinum}p</span>
+            <span class="ev-user" title="${ev.user}">${ev.user}</span>
+            <span class="ev-status ${statusClass}">${ev.status}</span>
+          </li>`;
+        }).join('');
+      }
+
+      // Logs
+      if (d.logs) renderLogs(d.logs);
+
+      document.getElementById('last-refresh').textContent =
+        'Aktualisiert: ' + new Date().toLocaleTimeString('de-DE');
+    } catch (e) {
+      console.error(e);
+    }
+  }
+
+  refresh();
+  setInterval(refresh, 5000);
+</script>
+</body>
+</html>

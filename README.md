@@ -11,7 +11,7 @@ A self-hosted web tool that helps Warframe players find the most profitable augm
 
 ## Features
 
-- **Live market prices** — Fetches real-time sell order data from the warframe.market v2 API for all 181 syndicate augment mods
+- **Live market prices** — Fetches real-time sell order data from the warframe.market v2 API for all 201 syndicate augment mods
 - **Price statistics** — Min, median, and average prices plus live/total seller counts
 - **Syndicate filtering** — Multi-select individual syndicates to see only their mods
 - **Search** — Filter by mod name, warframe, or syndicate
@@ -19,14 +19,18 @@ A self-hosted web tool that helps Warframe players find the most profitable augm
 - **SQLite persistence** — Price snapshots are stored in a local database so the UI isn't blank on restart
 - **Auto-refresh** — Prices refresh automatically every 5 minutes; progress is shown in the UI
 - **Summary cards** — At-a-glance view of the most profitable mod, top price, average, and data coverage
+- **Suggested offers & notifications** — Highlight unlisted augment opportunities above a configurable Platinum threshold, with optional browser notifications
+- **Order management** — Connect a warframe.market account to view augment sell orders, create listings, and manage visibility or deletion
+- **Live market updates** — A WebSocket listener detects new market activity and triggers a REST refresh; `/debug` provides connection and event diagnostics
+- **Proxmox LXC deployment** — Native systemd-based Debian/Ubuntu LXC deployment is documented alongside Docker for local/alternate use
 - **Docker ready** — Run with a single `docker compose up`
 
 ## How It Works
 
-1. On first page load, the app fetches live sell orders for every augment mod from the warframe.market API (~181 requests, rate-limited to ~3/sec)
+1. On first page load, the app fetches live sell orders for every augment mod from the warframe.market API (~201 requests, rate-limited to ~3/sec)
 2. Orders are filtered to online/in-game sellers, then price stats (min, median, avg) are computed
 3. Each fetch is saved as a snapshot in the SQLite database
-4. The frontend polls for updates every 30 seconds and shows a live progress bar during fetches
+4. The frontend polls for updates every 30 seconds and shows a live progress bar during fetches; a WebSocket listener also triggers refreshes when new market orders arrive
 5. If the cache is older than 5 minutes, the next API request automatically triggers a background refresh
 
 ## Project Structure
@@ -37,13 +41,18 @@ A self-hosted web tool that helps Warframe players find the most profitable augm
 │   ├── __init__.py           # App factory (create_app)
 │   ├── config.py             # Configuration (env vars + defaults)
 │   ├── database.py           # SQLite persistence layer
-│   ├── fetcher.py            # warframe.market API client & price cache
-│   ├── routes.py             # Flask routes (Blueprint)
-│   ├── augment_data.py       # 181 augment mods, warframe→syndicate mappings
+│   ├── fetcher.py            # warframe.market REST API client & price cache
+│   ├── market_auth.py        # Account token and order-management client
+│   ├── websocket_client.py   # Live market event listener
+│   ├── log_buffer.py         # In-memory diagnostics log buffer
+│   ├── routes.py             # Flask API routes (Blueprint)
+│   ├── augment_data.py       # 201 augment mods, warframe→syndicate mappings
 │   ├── static/
 │   │   └── favicon.svg
 │   └── templates/
-│       └── index.html        # Single-page frontend (vanilla JS)
+│       ├── index.html        # Main single-page frontend (vanilla JS)
+│       └── debug.html        # WebSocket and API diagnostics
+├── deploy/                   # Proxmox LXC build, setup, and deployment guide
 ├── wsgi.py                   # Entry point (dev server + gunicorn)
 ├── requirements.txt
 ├── Dockerfile
@@ -90,13 +99,35 @@ make docker
 
 The app will be available at **http://localhost:5050**. Price data is persisted in a `./data/` volume.
 
+## warframe.market Login & Order Management
+
+> **⚠️ DISCLAIMER — USE AT YOUR OWN RISK.** This is an unofficial, community-built integration with warframe.market. It can create, delete, and change the visibility of sell orders on your account. The project is provided without guarantees; verify every price and order on warframe.market yourself. The maintainers are not responsible for unexpected listings, stale prices, or resulting loss of items or Platinum.
+
+The tracker can connect to your warframe.market account so you can view and manage your active sell orders from its sidebar. To connect:
+
+1. Open the tracker and choose **Login**.
+2. In the login dialog, open warframe.market and sign in.
+3. In the warframe.market browser tab, open Developer Tools and find the `JWT` cookie under **Application → Cookies → https://warframe.market**. Copy its value.
+4. Paste the value into the tracker's login dialog and select **Connect**.
+
+After connecting, the tracker can show your active orders, create new augment sell orders, change an order's visibility, and delete orders. Editing an existing order creates the replacement first and then deletes the old one; if the delete request fails, both orders may remain active. Suggested-offer buttons and notifications can create a sell order immediately at the shown price, so verify the item and price before using them.
+
+### Security and session storage
+
+- This project is designed for a single trusted user and has **no separate login or access control for the tracker itself**. Anyone who can reach the app can call its order-management API routes. Do not expose port `5050` directly to the public internet. Restrict access to a trusted machine/network, or put the app behind your own authenticated HTTPS access layer for remote use.
+- The JWT is sent to the tracker when you connect and is stored **unencrypted in the SQLite database** (`DB_PATH`, `./data/augment_prices.db` by default). It is restored after app restarts. Protect the database, backups, and host account as you would an account credential.
+- **Logout** removes the token from this tracker's memory and database. It does not revoke or sign out the session on warframe.market itself. If you think the token was exposed, use warframe.market's account/session controls to invalidate that session, if available.
+- Never paste the JWT into an issue, pull request, chat, or log, and never commit the SQLite database or its backups.
+
+The connection uses warframe.market's public API. The tracker is not affiliated with Digital Extremes or warframe.market, and API behavior, token lifetime, and availability may change.
+
 ## Configuration
 
 All configuration is via environment variables (see `tracker/config.py`):
 
 | Variable / Constant | Default | Description |
 |---|---|---|
-| `DB_PATH` (env) | `./augment_prices.db` | Path to the SQLite database file |
+| `DB_PATH` (env) | `./data/augment_prices.db` | Path to the SQLite database file (deployment configurations may override this) |
 | `CACHE_TTL` (env) | `300` (5 min) | Seconds before cached prices are considered stale |
 | `RATE_LIMIT_DELAY` (env) | `0.35` | Delay between warframe.market API requests (seconds) |
 | `PORT` (env) | `5050` | Server port |
@@ -134,8 +165,8 @@ All configuration is via environment variables (see `tracker/config.py`):
   "cache_age_seconds": 120,
   "fetching": false,
   "fetch_progress": null,
-  "last_updated": "2026-02-11T16:00:00+00:00",
-  "total_mods": 181
+  "last_updated": "2026-10-08T16:00:00+00:00",
+  "total_mods": 201
 }
 ```
 
@@ -144,7 +175,7 @@ All configuration is via environment variables (see `tracker/config.py`):
 - **Mod list & syndicate assignments** — [Warframe Wiki: Augment Mods](https://wiki.warframe.com/w/Warframe_Augment_Mods/PvE)
 - **Market prices** — [warframe.market v2 API](https://api.warframe.market/v2)
 
-The mod catalog in `tracker/augment_data.py` covers all **181 augment mods** across **55 warframes** that are purchasable from the six syndicates:
+The mod catalog in `tracker/augment_data.py` covers all **201 augment mods** across **63 warframes** that are purchasable from the six syndicates:
 
 | Syndicate | Alliance |
 |---|---|

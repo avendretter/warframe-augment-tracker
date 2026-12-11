@@ -31,8 +31,14 @@
 
         .container {
             max-width: 1400px;
-            margin: 0 auto;
+            margin: 0;
             padding: 20px;
+            margin-left: 300px;
+            transition: margin-left 0.22s ease;
+        }
+
+        .container.sidebar-collapsed {
+            margin-left: 0;
         }
 
         header {
@@ -229,6 +235,30 @@
 
         .mod-name a:hover { color: var(--accent); }
 
+        .mod-name-link {
+            cursor: pointer;
+        }
+        .mod-name-link:hover { color: var(--accent); text-decoration: underline; }
+
+        .mod-ext-link {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.75em;
+            margin-left: 4px;
+            opacity: 0.5;
+        }
+        .mod-ext-link:hover { opacity: 1; color: var(--accent); }
+
+        .listed-badge {
+            font-size: 0.75em;
+            margin-left: 4px;
+            opacity: 0.75;
+            cursor: default;
+        }
+
+        .offering-price { color: var(--accent); font-weight: 600; }
+        .offering-undercut { color: var(--red); font-weight: 600; }
+
         .warframe-name { color: var(--text-dim); }
 
         .syndicate-badges {
@@ -325,9 +355,933 @@
         }
 
         footer a { color: var(--accent); text-decoration: none; }
+
+        /* ─── Login button & user display ─────────────────────── */
+
+        .status-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-login {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-login:hover { background: var(--accent); color: #000; }
+
+        .user-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 12px;
+            background: rgba(52, 211, 153, 0.1);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            border-radius: 20px;
+            font-size: 0.82rem;
+            color: var(--green);
+        }
+
+        .user-badge .user-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+        }
+
+        .btn-logout {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover { color: var(--red); border-color: var(--red); }
+
+        /* ─── Modal / Popup ───────────────────────────────────── */
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px;
+            width: 100%;
+            max-width: 400px;
+            transform: translateY(20px) scale(0.97);
+            transition: transform 0.2s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal h2 {
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+        }
+
+        .modal .subtitle {
+            color: var(--text-dim);
+            font-size: 0.82rem;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus { border-color: var(--accent); }
+
+        .form-error {
+            color: var(--red);
+            font-size: 0.8rem;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .form-error.visible { display: block; }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-actions .btn { flex: 1; padding: 10px; }
+
+        .btn-cancel {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .btn-cancel:hover { border-color: var(--text-dim); color: var(--text); }
+
+        /* ─── Login steps ─────────────────────────────────────── */
+
+        .login-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 8px;
+        }
+
+        .login-step {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+
+        .step-number {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(96, 165, 250, 0.15);
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 0.82rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 2px;
+        }
+
+        .step-content { flex: 1; min-width: 0; }
+
+        .step-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 3px;
+        }
+
+        .step-desc {
+            color: var(--text-dim);
+            font-size: 0.78rem;
+            line-height: 1.5;
+        }
+
+        .step-desc kbd {
+            display: inline-block;
+            padding: 1px 5px;
+            font-size: 0.72rem;
+            font-family: monospace;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text);
+        }
+
+        .step-desc code {
+            color: var(--accent);
+            font-size: 0.78rem;
+        }
+
+        /* ─── Page layout: main content only ───────────────── */
+
+        .page-layout {
+            display: block;
+        }
+
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 0;
+            height: 100vh;
+            width: 300px;
+            background: var(--bg-card);
+            border-right: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            z-index: 200;
+            transform: translateX(0);
+            transition: transform 0.22s ease;
+            overflow: hidden;
+        }
+
+        .sidebar.collapsed {
+            transform: translateX(-300px);
+        }
+
+        .sidebar-header {
+            display: flex;
+            align-items: stretch;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .sidebar-header .sidebar-tabs {
+            flex: 1;
+            border-bottom: none;
+        }
+
+        .sidebar-close-btn {
+            background: none;
+            border: none;
+            border-left: 1px solid var(--border);
+            cursor: pointer;
+            color: var(--text-dim);
+            font-size: 1.1rem;
+            padding: 0 10px;
+            transition: color 0.15s, background 0.15s;
+            flex-shrink: 0;
+        }
+
+        .sidebar-close-btn:hover { color: var(--accent); background: rgba(255,255,255,0.05); }
+
+        .sidebar-toggle {
+            position: fixed;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 201;
+            width: 20px;
+            height: 60px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-left: none;
+            border-radius: 0 8px 8px 0;
+            cursor: pointer;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            color: var(--text);
+            font-size: 0.9rem;
+            font-weight: bold;
+            transition: background 0.15s, color 0.15s;
+            padding: 0;
+            box-shadow: 2px 0 6px rgba(0,0,0,0.3);
+        }
+
+        .sidebar-toggle.collapsed { display: flex; }
+
+        .sidebar-toggle:hover { background: var(--accent); color: #000; }
+
+        .main-content { min-width: 0; }
+
+        .sidebar-inner {
+            flex: 1;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .sidebar-tabs {
+            display: flex;
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+            z-index: 1;
+        }
+
+        .sidebar-tab {
+            flex: 1;
+            padding: 11px 4px;
+            background: none;
+            border: none;
+            color: var(--text-dim);
+            cursor: pointer;
+            font-size: 0.75rem;
+            font-weight: 500;
+            transition: color 0.15s;
+            position: relative;
+            white-space: nowrap;
+        }
+        .sidebar-tab:hover { color: var(--text); }
+        .sidebar-tab.active { color: var(--accent); }
+        .sidebar-tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 2px;
+            background: var(--accent);
+            border-radius: 2px 2px 0 0;
+        }
+        .sidebar-tab-badge {
+            display: inline-block;
+            background: var(--accent);
+            color: var(--bg);
+            font-size: 9px;
+            font-weight: 700;
+            border-radius: 8px;
+            padding: 0 4px;
+            margin-left: 3px;
+            min-width: 14px;
+            text-align: center;
+            vertical-align: middle;
+        }
+
+        .sidebar-pane { padding: 12px; }
+        .sidebar-pane.hidden { display: none; }
+
+        .sidebar-section-title {
+            font-size: 0.7rem;
+            font-weight: 600;
+            color: var(--text-dim);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            margin: 0 0 8px;
+        }
+
+        /* ─── Suggested offers list ─────────────────────────────── */
+
+        .suggested-empty {
+            color: var(--text-dim);
+            font-size: 0.8rem;
+            text-align: center;
+            padding: 24px 8px;
+        }
+
+        .suggested-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .suggested-item:last-child { border-bottom: none; }
+
+        .suggested-info { flex: 1; min-width: 0; }
+        .suggested-name {
+            font-size: 0.82rem;
+            font-weight: 500;
+            color: var(--text);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .suggested-prices {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            margin-top: 2px;
+        }
+        .suggested-prices strong { color: var(--green); }
+
+        .btn-suggest {
+            background: var(--green);
+            color: var(--bg);
+            border: none;
+            border-radius: 5px;
+            padding: 4px 9px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            flex-shrink: 0;
+            white-space: nowrap;
+        }
+        .btn-suggest:disabled { opacity: 0.5; cursor: default; }
+        .btn-suggest-login {
+            font-size: 0.72rem;
+            color: var(--text-dim);
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 5px;
+            padding: 3px 8px;
+            cursor: default;
+            flex-shrink: 0;
+        }
+
+        /* ─── Profitable row marker in main table ───────────────── */
+
+        tr.profitable-row > td:first-child::before {
+            content: '▲';
+            color: var(--green);
+            font-size: 8px;
+            margin-right: 4px;
+            vertical-align: middle;
+            opacity: 0.8;
+        }
+
+        /* ─── Settings pane ─────────────────────────────────────── */
+
+        .settings-group { margin-bottom: 16px; }
+
+        .settings-syndicate-list {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            margin-top: 6px;
+        }
+        .settings-syndicate-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.8rem;
+            cursor: pointer;
+            padding: 3px 0;
+        }
+        .settings-syndicate-row input[type=checkbox] { accent-color: var(--accent); cursor: pointer; }
+
+        .settings-threshold-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+
+        /* ─── My Orders section ───────────────────────────────── */
+
+        .my-orders-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .my-orders-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .my-orders-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .order-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            transition: border-color 0.2s;
+        }
+
+        .order-card:hover { border-color: var(--accent); }
+
+        .order-info { flex: 1; min-width: 0; }
+
+        .order-mod-name {
+            font-weight: 600;
+            font-size: 0.88rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .order-mod-name a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .order-mod-name a:hover { color: var(--accent); }
+
+        .order-details {
+            display: flex;
+            gap: 12px;
+            margin-top: 4px;
+            font-size: 0.78rem;
+            color: var(--text-dim);
+        }
+
+        .order-price {
+            color: var(--yellow);
+            font-weight: 700;
+        }
+
+        .order-type {
+            text-transform: uppercase;
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .order-type.sell { color: var(--green); background: rgba(52, 211, 153, 0.1); }
+        .order-type.buy { color: var(--accent); background: rgba(96, 165, 250, 0.1); }
+
+        .btn-delete-order {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-delete-order:hover { color: var(--red); border-color: var(--red); }
+
+        .order-card.undercut { border-color: var(--yellow); background: linear-gradient(135deg, var(--bg-card) 0%, rgba(234, 179, 8, 0.06) 100%); }
+        .order-card.can-raise { border-color: var(--green); background: linear-gradient(135deg, var(--bg-card) 0%, rgba(52, 211, 153, 0.06) 100%); }
+        .order-undercut-msg {
+            font-size: 0.75rem;
+            color: var(--yellow);
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .order-raise-msg {
+            font-size: 0.75rem;
+            color: var(--green);
+            margin-top: 6px;
+        }
+        .btn-adjust-order {
+            background: var(--yellow);
+            color: #111;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-adjust-order:hover { filter: brightness(1.1); }
+
+        .my-orders-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 20px;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+
+        /* ─── Sell button in table ────────────────────────────── */
+
+        .btn-sell {
+            background: transparent;
+            color: var(--green);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-sell:hover { background: var(--green); color: #000; }
+        .btn-sell:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* ─── Order modal extras ──────────────────────────────── */
+
+        .order-item-info {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+        }
+
+        .order-item-name {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 2px;
+        }
+
+        .order-item-warframe {
+            color: var(--text-dim);
+            font-size: 0.82rem;
+        }
+
+        .price-hint {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        .price-hint span { color: var(--yellow); font-weight: 600; }
+
+        .form-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .form-row .form-group { flex: 1; }
+
+        /* ─── Bell / Threshold ─────────────────────────────────── */
+
+        .bell-area {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+        }
+        .bell-area.visible { display: flex; }
+
+        .bell-btn {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            color: var(--text-dim);
+            transition: border-color 0.15s, color 0.15s;
+            position: relative;
+        }
+        .bell-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .bell-btn.active { color: var(--accent); border-color: var(--accent); }
+        .bell-badge {
+            position: absolute;
+            top: -4px;
+            right: -4px;
+            background: var(--red);
+            color: #fff;
+            font-size: 9px;
+            font-weight: 700;
+            border-radius: 8px;
+            padding: 1px 4px;
+            min-width: 14px;
+            text-align: center;
+            display: none;
+        }
+
+        .threshold-label { white-space: nowrap; }
+        .threshold-input {
+            width: 44px;
+            padding: 3px 6px;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text);
+            font-size: 0.8rem;
+            text-align: center;
+        }
+        .threshold-save {
+            background: none;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 3px 8px;
+            cursor: pointer;
+            font-size: 0.75rem;
+            color: var(--text-dim);
+        }
+        .threshold-save:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* ─── Notification toasts ───────────────────────────────── */
+
+        .toast.notify-undercut {
+            background: rgba(248, 113, 113, 0.12);
+            border: 1px solid rgba(248, 113, 113, 0.35);
+            color: var(--text);
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 6px;
+            min-width: 300px;
+        }
+        .toast.notify-profitable {
+            background: rgba(52, 211, 153, 0.1);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            color: var(--text);
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 6px;
+            min-width: 300px;
+        }
+        .notify-header {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+            font-size: 0.85rem;
+        }
+        .notify-tag {
+            font-size: 0.7rem;
+            padding: 1px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .notify-tag.undercut { background: rgba(248,113,113,0.2); color: var(--red); }
+        .notify-tag.profitable { background: rgba(52,211,153,0.15); color: var(--green); }
+        .notify-body { font-size: 0.8rem; color: var(--text-dim); }
+        .notify-actions { display: flex; gap: 6px; margin-top: 2px; }
+        .notify-btn-yes {
+            background: var(--accent);
+            color: var(--bg);
+            border: none;
+            border-radius: 5px;
+            padding: 4px 12px;
+            cursor: pointer;
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+        .notify-btn-no {
+            background: none;
+            border: 1px solid var(--border);
+            color: var(--text-dim);
+            border-radius: 5px;
+            padding: 4px 10px;
+            cursor: pointer;
+            font-size: 0.78rem;
+        }
+        .notify-btn-no:hover { border-color: var(--text-dim); }
+
+        /* ─── Toast notifications ─────────────────────────────── */
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: toastIn 0.3s ease;
+            max-width: 380px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .toast.success {
+            background: rgba(52, 211, 153, 0.15);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            color: var(--green);
+        }
+
+        .toast.error {
+            background: rgba(248, 113, 113, 0.15);
+            border: 1px solid rgba(248, 113, 113, 0.3);
+            color: var(--red);
+        }
+
+        .toast.fade-out { animation: toastOut 0.3s ease forwards; }
+
+        .confirm-toast {
+            background: var(--bg-hover);
+            color: var(--text);
+            border-left: 3px solid var(--yellow);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .confirm-yes, .confirm-no {
+            border: none;
+            border-radius: 4px;
+            padding: 3px 10px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .confirm-yes { background: var(--red); color: #fff; }
+        .confirm-no  { background: var(--border); color: var(--text); }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(40px); }
+        }
+
+        /* ─── Spinner ─────────────────────────────────────────── */
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
+        }
     </style>
 </head>
 <body>
+    <!-- ─── Fixed Sidebar (outside container) ──────────────── -->
+    <aside class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-tabs">
+                <button class="sidebar-tab active" data-pane="orders">My Orders</button>
+                <button class="sidebar-tab" data-pane="suggested">
+                    Suggested
+                    <span class="sidebar-tab-badge" id="suggestedBadge" style="display:none"></span>
+                </button>
+                <button class="sidebar-tab" data-pane="settings">Settings</button>
+            </div>
+            <button class="sidebar-close-btn" onclick="toggleSidebar()" title="Sidebar minimieren">‹</button>
+        </div>
+        <div class="sidebar-inner">
+            <!-- My Orders pane -->
+            <div class="sidebar-pane" id="pane-orders">
+                <div id="ordersLoginHint" style="color:var(--text-dim); font-size:0.82rem; text-align:center; padding:24px 8px">
+                    <a href="#" onclick="showLoginModal(); return false;" style="color:var(--accent)">Login</a> to see your orders
+                </div>
+                <div class="my-orders-header" id="ordersHeader" style="display:none">
+                    <h2 class="my-orders-title">My Orders</h2>
+                    <div style="display:flex; gap:4px">
+                        <button class="btn" onclick="makeAllVisible()" title="Alle Orders sichtbar schalten" style="font-size:0.75rem; padding:4px 10px">👁</button>
+                        <button class="btn" onclick="refreshMyOrders()" style="font-size:0.75rem; padding:4px 10px">↻</button>
+                    </div>
+                </div>
+                <div class="my-orders-grid" id="myOrdersGrid"></div>
+            </div>
+
+            <!-- Suggested Offers pane -->
+            <div class="sidebar-pane hidden" id="pane-suggested">
+                <p class="sidebar-section-title">Rentable Mods ≥ <span id="suggestedThresholdLabel">20</span>p</p>
+                <div id="suggestedList">
+                    <div class="suggested-empty">Warte auf Preisdaten…</div>
+                </div>
+            </div>
+
+            <!-- Settings pane -->
+            <div class="sidebar-pane hidden" id="pane-settings">
+                <div class="settings-group">
+                    <p class="sidebar-section-title">Browser-Benachrichtigungen</p>
+                    <div style="display:flex; align-items:center; gap:8px; margin-top:6px">
+                        <button id="bellBtn" class="bell-btn" onclick="toggleNotifications()" title="Notifications">
+                            🔔
+                            <span class="bell-badge" id="bellBadge"></span>
+                        </button>
+                        <span style="font-size:0.78rem; color:var(--text-dim)" id="bellStatus">Nicht aktiv</span>
+                    </div>
+                    <div class="settings-threshold-row">
+                        <span>Alert ab</span>
+                        <input type="number" id="thresholdInput" class="threshold-input" min="1" max="9999" value="20">
+                        <span>p</span>
+                        <button class="threshold-save" onclick="saveThreshold()">✓</button>
+                    </div>
+                </div>
+                <div class="settings-group">
+                    <p class="sidebar-section-title">Syndikat-Filter</p>
+                    <div class="settings-syndicate-list" id="settingsSyndicateList"></div>
+                </div>
+            </div>
+        </div><!-- /.sidebar-inner -->
+    </aside>
+    <button class="sidebar-toggle" id="sidebarToggle" onclick="toggleSidebar()" title="Sidebar ein-/ausblenden">‹</button>
+
     <div class="container">
         <header>
             <h1>Warframe Augment Mod Profit Tracker</h1>
@@ -342,7 +1296,15 @@
                 </span>
                 <span id="lastUpdated" style="font-size:0.8rem; color:var(--text-dim)"></span>
             </div>
-            <button id="refreshBtn" class="btn" onclick="refreshPrices()">Refresh Prices</button>
+            <div class="status-actions">
+                <button id="refreshBtn" class="btn" onclick="refreshPrices()">Refresh Prices</button>
+                <div id="loginArea">
+                    <button class="btn-login" onclick="showLoginModal()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        Login
+                    </button>
+                </div>
+            </div>
         </div>
 
         <div class="summary-cards" id="summaryCards">
@@ -364,48 +1326,57 @@
             </div>
         </div>
 
-        <div class="controls">
-            <input type="text" class="search-box" id="searchBox" placeholder="Search mods, warframes...">
-            <select class="sort-select" id="sortSelect">
-                <option value="median_desc">Median Price (High to Low)</option>
-                <option value="median_asc">Median Price (Low to High)</option>
-                <option value="min_desc">Min Price (High to Low)</option>
-                <option value="min_asc">Min Price (Low to High)</option>
-                <option value="name_asc">Name (A-Z)</option>
-                <option value="warframe_asc">Warframe (A-Z)</option>
-                <option value="sellers_desc">Sellers (Most)</option>
-            </select>
-        </div>
+        <div class="page-layout">
+            <div class="main-content">
+                <div class="controls">
+                    <input type="text" class="search-box" id="searchBox" placeholder="Search mods, warframes...">
+                    <select class="sort-select" id="sortSelect">
+                        <option value="median_desc">Median Price (High to Low)</option>
+                        <option value="median_asc">Median Price (Low to High)</option>
+                        <option value="min_desc">Min Price (High to Low)</option>
+                        <option value="min_asc">Min Price (Low to High)</option>
+                        <option value="name_asc">Name (A-Z)</option>
+                        <option value="warframe_asc">Warframe (A-Z)</option>
+                        <option value="sellers_desc">Sellers (Most)</option>
+                    </select>
+                </div>
 
-        <div class="controls">
-            <div class="filter-group" id="syndicateFilters">
-                <button class="filter-btn active" data-syndicate="all">All</button>
-                {% for name, color in syndicate_colors.items() %}
-                <button class="filter-btn" data-syndicate="{{ name }}" style="--accent-color: {{ color }}">{{ name }}</button>
-                {% endfor %}
-            </div>
-        </div>
+                <div class="controls">
+                    <div class="filter-group" id="syndicateFilters">
+                        <button class="filter-btn active" data-syndicate="all">All</button>
+                        {% for group_name, syndicates in syndicate_groups.items() %}
+                        <button class="filter-btn filter-group-btn" data-group="{{ group_name }}" data-syndicates="{{ syndicates | join(',') }}" title="{{ group_name }}">
+                            {{ "A" if loop.index == 1 else "B" }}
+                        </button>
+                        {% endfor %}
+                        {% for name, color in syndicate_colors.items() %}
+                        <button class="filter-btn" data-syndicate="{{ name }}" style="--accent-color: {{ color }}">{{ name }}</button>
+                        {% endfor %}
+                    </div>
+                </div>
 
-        <div class="table-wrapper">
-            <table>
-                <thead>
-                    <tr>
-                        <th>#</th>
-                        <th>Mod</th>
-                        <th>Warframe</th>
-                        <th>Syndicate</th>
-                        <th>Min Price</th>
-                        <th>Median Price</th>
-                        <th>Avg Price</th>
-                        <th>Live Sellers</th>
-                        <th>Total Sellers</th>
-                    </tr>
-                </thead>
-                <tbody id="modTable">
-                    <tr><td colspan="9" class="no-data">Loading mod data...</td></tr>
-                </tbody>
-            </table>
-        </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>Mod</th>
+                                <th>Warframe</th>
+                                <th>Syndicate</th>
+                                <th>Min Price</th>
+                                <th>My Offering</th>
+                                <th>Live Sellers</th>
+                                <th id="sellHeader" style="display:none">Sell</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modTable">
+                            <tr><td colspan="7" class="no-data">Loading mod data...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div><!-- /.main-content -->
+
+        </div><!-- /.page-layout -->
 
         <footer>
             <p>Data from <a href="https://warframe.market" target="_blank">warframe.market</a> |
@@ -417,16 +1388,131 @@
         </footer>
     </div>
 
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="modal" style="max-width: 480px">
+            <h2>Connect to warframe.market</h2>
+            <p class="subtitle">Link your warframe.market session to place sell orders directly</p>
+
+            <div class="login-steps">
+                <div class="login-step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <div class="step-title">Login on warframe.market</div>
+                        <div class="step-desc">Opens in a new window — sign in if you aren't already</div>
+                        <button class="btn" onclick="window.open('https://warframe.market/auth/signin', 'wfm_login', 'width=500,height=700')" style="margin-top: 8px; font-size: 0.8rem; padding: 6px 14px">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-right: 4px"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                            Open warframe.market
+                        </button>
+                    </div>
+                </div>
+                <div class="login-step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <div class="step-title">Copy your JWT cookie</div>
+                        <div class="step-desc">
+                            On the warframe.market page, press <kbd>F12</kbd> →
+                            <strong>Application</strong> tab → <strong>Cookies</strong> →
+                            <code>https://warframe.market</code> →
+                            find the row named <code>JWT</code> →
+                            double-click its <strong>Value</strong> and copy it
+                        </div>
+                    </div>
+                </div>
+                <div class="login-step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <div class="step-title">Paste it here</div>
+                        <input type="text" id="jwtInput" class="form-input" placeholder="eyJ0eXAiOiJKV1Qi..." spellcheck="false" autocomplete="off" style="margin-top: 6px; font-size: 0.82rem; font-family: monospace">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-error" id="loginError"></div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="hideLoginModal()">Cancel</button>
+                <button class="btn" id="loginSubmitBtn" onclick="submitLogin()">Connect</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Modal -->
+    <!-- Price history modal -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal" style="max-width:680px">
+            <h2 id="historyModalTitle">Price History</h2>
+            <p class="subtitle" id="historyModalSub">Last 100 snapshots (median &amp; min)</p>
+            <div id="historyChartWrap" style="position:relative;height:220px;margin:16px 0 4px">
+                <canvas id="historyChart"></canvas>
+                <div id="historyEmpty" style="display:none;text-align:center;color:var(--text-dim);padding-top:80px">No history available yet</div>
+            </div>
+            <div class="modal-actions" style="margin-top:8px">
+                <button class="btn-cancel" onclick="document.getElementById('historyModal').classList.remove('active')">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="orderModal">
+        <div class="modal">
+            <h2 id="orderModalTitle">Place Sell Order</h2>
+            <p class="subtitle">Create a sell listing on warframe.market</p>
+            <div class="order-item-info">
+                <div class="order-item-name" id="orderModName">--</div>
+                <div class="order-item-warframe" id="orderWarframe">--</div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="orderPlatinum">Price (Platinum)</label>
+                    <input type="number" id="orderPlatinum" class="form-input" min="1" step="1" placeholder="10">
+                    <div class="price-hint">Median: <span id="orderMedianHint">--</span></div>
+                    <div class="price-hint" id="orderLowest5Row" style="margin-top:4px;display:none">
+                        Live lowest: <span id="orderLowest5">--</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="orderQuantity">Quantity</label>
+                    <input type="number" id="orderQuantity" class="form-input" min="1" max="100" step="1" value="1">
+                </div>
+            </div>
+            <div class="form-error" id="orderError"></div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="hideOrderModal()">Cancel</button>
+                <button class="btn" id="orderSubmitBtn" onclick="submitOrder()" style="background: var(--green)">Place Order</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer"></div>
+
     <script>
         const SYNDICATE_COLORS = {{ syndicate_colors | tojson }};
         let allMods = [];
         let selectedSyndicates = new Set();  // empty = show all
         let pollInterval = null;
+        let ordersPollInterval = null;  // poll user orders every 1 min when logged in
+        let isLoggedIn = false;
+        let currentOrderMod = null;
+        let currentOrderId = null;   // set when adjusting an existing order (delete then create)
+        let myOrdersCache = [];
+        let _profitableSlugs = new Set();   // slugs above threshold, not listed by user
+        let _listedSlugs = new Set();       // slugs user currently has sell orders on
+
+        // ─── Helpers ────────────────────────────────────────────
+
+        let _priceMid = 8, _priceHigh = 15;
+
+        function computePriceThresholds(mods) {
+            const prices = mods.filter(m => m.has_data && m.median_price > 0).map(m => m.median_price).sort((a, b) => a - b);
+            if (prices.length < 4) return;
+            _priceMid  = prices[Math.floor(prices.length * 0.25)];
+            _priceHigh = prices[Math.floor(prices.length * 0.75)];
+        }
 
         function priceClass(price) {
             if (!price || price === 0) return "price-none";
-            if (price >= 15) return "price-high";
-            if (price >= 8) return "price-mid";
+            if (price >= _priceHigh) return "price-high";
+            if (price >= _priceMid)  return "price-mid";
             return "price-low";
         }
 
@@ -445,34 +1531,234 @@
             return `<span class="syndicate-badge" style="color:${color}; border-color:${color}40; background:${color}15" title="${syndicate}">${short}</span>`;
         }
 
+        // ─── Sidebar collapse ────────────────────────────────────
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const toggle = document.getElementById('sidebarToggle');
+            const container = document.querySelector('.container');
+            const collapsed = sidebar.classList.toggle('collapsed');
+            toggle.classList.toggle('collapsed', collapsed);
+            container.classList.toggle('sidebar-collapsed', collapsed);
+            localStorage.setItem('wf_sidebar_collapsed', collapsed ? '1' : '0');
+        }
+
+        function initSidebarState() {
+            if (localStorage.getItem('wf_sidebar_collapsed') === '1') {
+                document.getElementById('sidebar').classList.add('collapsed');
+                document.getElementById('sidebarToggle').classList.add('collapsed');
+                document.querySelector('.container').classList.add('sidebar-collapsed');
+            }
+        }
+
+        // ─── Sidebar tab switching ───────────────────────────────
+
+        document.querySelectorAll('.sidebar-tab').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.sidebar-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.sidebar-pane').forEach(p => p.classList.add('hidden'));
+                btn.classList.add('active');
+                document.getElementById('pane-' + btn.dataset.pane).classList.remove('hidden');
+            });
+        });
+
+        // ─── Suggested offers list ───────────────────────────────
+
+        function renderSuggestedList() {
+            const threshold = parseInt(document.getElementById('thresholdInput').value) || 20;
+            document.getElementById('suggestedThresholdLabel').textContent = threshold;
+            const profitable = allMods.filter(m => {
+                if (!m.has_data || m.min_price < threshold || _listedSlugs.has(m.slug)) return false;
+                if (selectedSyndicates.size > 0 && !m.syndicates.some(s => selectedSyndicates.has(s))) return false;
+                return true;
+            }).sort((a, b) => b.min_price - a.min_price);
+
+            // profitable-row markers respect syndicate filter too
+            _profitableSlugs = new Set(profitable.map(m => m.slug));
+
+            const badge = document.getElementById('suggestedBadge');
+            if (profitable.length > 0) {
+                badge.textContent = profitable.length > 99 ? '99+' : profitable.length;
+                badge.style.display = '';
+            } else {
+                badge.style.display = 'none';
+            }
+
+            const list = document.getElementById('suggestedList');
+            if (profitable.length === 0) {
+                list.innerHTML = `<div class="suggested-empty">Kein Mod mit Min ≥ ${threshold}p</div>`;
+                return;
+            }
+
+            list.innerHTML = profitable.map(m => {
+                const suggested = Math.max(1, m.min_price - 1);
+                const btn = isLoggedIn
+                    ? `<button class="btn-suggest" data-slug="${m.slug}" data-price="${suggested}" data-name="${m.name.replace(/"/g,'&quot;')}">+${suggested}p</button>`
+                    : `<span class="btn-suggest-login">Login</span>`;
+                return `<div class="suggested-item">
+                    <div class="suggested-info">
+                        <div class="suggested-name" title="${m.name}">${m.name}</div>
+                        <div class="suggested-prices">Min: ${m.min_price}p &nbsp;·&nbsp; Empfohlen: <strong>${suggested}p</strong></div>
+                    </div>
+                    ${btn}
+                </div>`;
+            }).join('');
+
+            // Event delegation for suggest buttons
+            list.querySelectorAll('.btn-suggest').forEach(btn => {
+                btn.addEventListener('click', async function() {
+                    const slug = this.dataset.slug;
+                    const price = parseInt(this.dataset.price);
+                    const name = this.dataset.name;
+                    this.disabled = true;
+                    this.textContent = '…';
+                    try {
+                        const resp = await fetch('/api/wfm/order', {
+                            method: 'POST',
+                            headers: {'Content-Type': 'application/json'},
+                            body: JSON.stringify({slug, platinum: price, quantity: 1, type: 'sell', rank: 0, visible: true}),
+                        });
+                        const d = await resp.json();
+                        if (d.success) {
+                            showToast(`✓ ${name} für ${price}p eingestellt`, 'success');
+                            refreshMyOrders();
+                        } else {
+                            this.disabled = false;
+                            this.textContent = '+' + price + 'p';
+                            showToast(d.error || 'Fehler beim Einstellen', 'error');
+                        }
+                    } catch(e) {
+                        this.disabled = false;
+                        this.textContent = '+' + price + 'p';
+                    }
+                });
+            });
+        }
+
+        // ─── Settings: syndicate checkboxes ─────────────────────
+
+        function buildSettingsSyndicateList() {
+            const allSyndicates = Object.keys(SYNDICATE_COLORS);
+            const container = document.getElementById('settingsSyndicateList');
+            container.innerHTML = allSyndicates.map(name => {
+                const color = SYNDICATE_COLORS[name] || '#666';
+                const checked = selectedSyndicates.size === 0 || selectedSyndicates.has(name) ? 'checked' : '';
+                return `<label class="settings-syndicate-row">
+                    <input type="checkbox" data-syndicate="${name}" ${checked} style="accent-color:${color}">
+                    <span style="color:${color}">${name}</span>
+                </label>`;
+            }).join('');
+
+            container.querySelectorAll('input[type=checkbox]').forEach(cb => {
+                cb.addEventListener('change', () => {
+                    const allChecked = [...container.querySelectorAll('input')].every(i => i.checked);
+                    if (allChecked) {
+                        selectedSyndicates.clear();
+                    } else {
+                        selectedSyndicates.clear();
+                        container.querySelectorAll('input:checked').forEach(i => selectedSyndicates.add(i.dataset.syndicate));
+                    }
+                    saveSyndicateSelection();
+                    syncSyndicateFilterButtons();
+                    renderSuggestedList();
+                    filterAndSort();
+                });
+            });
+        }
+
+        function syncSyndicateFilterButtons() {
+            document.querySelectorAll('#syndicateFilters .filter-btn[data-syndicate]').forEach(btn => {
+                const s = btn.dataset.syndicate;
+                if (s === 'all') {
+                    btn.classList.toggle('active', selectedSyndicates.size === 0);
+                } else {
+                    btn.classList.toggle('active', selectedSyndicates.size === 0 || selectedSyndicates.has(s));
+                }
+            });
+        }
+
+        // ─── Syndicate persistence (localStorage) ───────────────
+
+        function saveSyndicateSelection() {
+            const val = selectedSyndicates.size === 0 ? 'all' : [...selectedSyndicates].join(',');
+            localStorage.setItem('wf_syndicates', val);
+        }
+
+        function loadSyndicateSelection() {
+            const saved = localStorage.getItem('wf_syndicates');
+            if (!saved || saved === 'all') {
+                selectedSyndicates.clear();
+            } else {
+                selectedSyndicates = new Set(saved.split(',').filter(Boolean));
+            }
+            syncSyndicateFilterButtons();
+        }
+
+        // ─── Inline confirm (non-blocking, replaces window.confirm) ─
+
+        function showConfirm(message) {
+            return new Promise(resolve => {
+                const container = document.getElementById("toastContainer");
+                const el = document.createElement("div");
+                el.className = "toast confirm-toast";
+                el.innerHTML = `<span>${message}</span>
+                    <button class="confirm-yes">Yes</button>
+                    <button class="confirm-no">No</button>`;
+                container.appendChild(el);
+                el.querySelector(".confirm-yes").addEventListener("click", () => { el.remove(); resolve(true); });
+                el.querySelector(".confirm-no").addEventListener("click",  () => { el.remove(); resolve(false); });
+            });
+        }
+
+        // ─── Toast notifications ────────────────────────────────
+
+        function showToast(message, type = "success") {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+            toast.className = `toast ${type}`;
+            const icon = type === "success" ? "&#10003;" : "&#10007;";
+            toast.innerHTML = `<span>${icon}</span> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add("fade-out");
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ─── Table rendering ────────────────────────────────────
+
         function renderTable(mods) {
             const tbody = document.getElementById("modTable");
+            const colspan = isLoggedIn ? 8 : 7;
+
             if (!mods.length) {
-                tbody.innerHTML = '<tr><td colspan="9" class="no-data">No mods match your search</td></tr>';
+                tbody.innerHTML = `<tr><td colspan="${colspan}" class="no-data">No mods match your search</td></tr>`;
                 return;
             }
 
             tbody.innerHTML = mods.map((m, i) => `
-                <tr>
+                <tr class="${_profitableSlugs.has(m.slug) ? 'profitable-row' : ''}">
                     <td style="color:var(--text-dim)">${i + 1}</td>
                     <td class="mod-name">
-                        <a href="${m.market_url}" target="_blank">${m.name}</a>
+                        <span class="mod-name-link" data-slug="${m.slug}" data-name="${m.name}">${m.name}</span>
+                        ${_listedSlugs.has(m.slug) ? '<span class="listed-badge" title="Du bietest diesen Mod an">📦</span>' : ''}
+                        <a href="${m.market_url}" target="_blank" class="mod-ext-link" title="Open on warframe.market">↗</a>
                     </td>
                     <td class="warframe-name">${m.warframe}</td>
                     <td><div class="syndicate-badges">${m.syndicates.map(syndicateBadge).join("")}</div></td>
                     <td class="price-cell ${priceClass(m.min_price)}">
                         ${m.has_data ? m.min_price + "p" : "--"}
                     </td>
-                    <td class="price-cell ${priceClass(m.median_price)}">
-                        ${m.has_data ? m.median_price + "p" : "--"}
-                    </td>
-                    <td class="price-cell ${priceClass(m.avg_price)}">
-                        ${m.has_data ? m.avg_price + "p" : "--"}
+                    <td class="price-cell my-offering-cell">
+                        ${(() => { const o = (myOrdersCache || []).find(o => o.slug === m.slug && o.type === 'sell'); return o ? `<span class="${o.undercut ? 'offering-undercut' : 'offering-price'}">${o.platinum}p</span>` : '<span style="color:var(--text-dim)">—</span>'; })()}
                     </td>
                     <td class="sellers-count">
                         ${m.has_data ? '<span class="live-dot"></span>' + m.live_sellers : "--"}
                     </td>
-                    <td class="sellers-count">${m.has_data ? m.total_sellers : "--"}</td>
+                    ${isLoggedIn ? `
+                    <td>
+                        <button class="btn-sell" data-slug="${m.slug}">Sell</button>
+                    </td>` : ""}
                 </tr>
             `).join("");
         }
@@ -504,7 +1790,12 @@
                 sellers_desc: (a, b) => b.total_sellers - a.total_sellers,
             };
 
-            mods.sort(sortFns[sort] || sortFns.median_desc);
+            const sortFn = sortFns[sort] || sortFns.median_desc;
+            mods.sort((a, b) => {
+                if (!a.has_data && b.has_data) return 1;
+                if (a.has_data && !b.has_data) return -1;
+                return sortFn(a, b);
+            });
             renderTable(mods);
         }
 
@@ -551,14 +1842,18 @@
             document.getElementById("refreshBtn").disabled = data.fetching;
         }
 
+        // ─── Data fetching ──────────────────────────────────────
+
         async function fetchMods() {
             try {
                 const resp = await fetch("/api/mods");
                 const data = await resp.json();
                 allMods = data.mods;
+                computePriceThresholds(allMods);
                 updateSummary(allMods);
                 updateStatus(data);
-                filterAndSort();
+                renderSuggestedList();  // sets _profitableSlugs first
+                filterAndSort();        // then renders table with profitable-row markers
 
                 // Keep polling if still fetching
                 if (data.fetching && !pollInterval) {
@@ -584,7 +1879,521 @@
             }
         }
 
-        // Event listeners
+        // ─── WFM Login / Logout ─────────────────────────────────
+
+        function updateLoginUI(loggedIn, user) {
+            isLoggedIn = loggedIn;
+            const area = document.getElementById("loginArea");
+            const sellHeader = document.getElementById("sellHeader");
+            const ordersLoginHint = document.getElementById("ordersLoginHint");
+            const ordersHeader = document.getElementById("ordersHeader");
+
+            if (loggedIn && user) {
+                area.innerHTML = `
+                    <span class="user-badge">
+                        <span class="user-dot"></span>
+                        ${user.ingame_name}
+                    </span>
+                    <button class="btn-logout" onclick="doLogout()">Logout</button>
+                `;
+                sellHeader.style.display = "";
+                if (ordersLoginHint) ordersLoginHint.style.display = "none";
+                if (ordersHeader) ordersHeader.style.display = "";
+                refreshMyOrders();
+                if (ordersPollInterval) clearInterval(ordersPollInterval);
+                ordersPollInterval = setInterval(refreshMyOrders, 60000);
+                initNotifications();
+                pollNotifications();
+                if (!window._notifPollInterval) {
+                    window._notifPollInterval = setInterval(pollNotifications, 30000);
+                }
+            } else {
+                if (ordersPollInterval) {
+                    clearInterval(ordersPollInterval);
+                    ordersPollInterval = null;
+                }
+                if (window._notifPollInterval) {
+                    clearInterval(window._notifPollInterval);
+                    window._notifPollInterval = null;
+                }
+                area.innerHTML = `
+                    <button class="btn-login" onclick="showLoginModal()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        Login
+                    </button>
+                `;
+                sellHeader.style.display = "none";
+                if (ordersLoginHint) ordersLoginHint.style.display = "";
+                if (ordersHeader) ordersHeader.style.display = "none";
+                _listedSlugs = new Set();
+                _profitableSlugs = new Set();
+                renderSuggestedList();
+            }
+
+            // Re-render table to show/hide sell buttons
+            filterAndSort();
+        }
+
+        async function checkLoginStatus() {
+            try {
+                const resp = await fetch("/api/wfm/status");
+                const data = await resp.json();
+                updateLoginUI(data.logged_in, data.user);
+            } catch (e) {
+                console.error("Failed to check login status:", e);
+            }
+        }
+
+        function showLoginModal() {
+            document.getElementById("loginError").classList.remove("visible");
+            document.getElementById("jwtInput").value = "";
+            document.getElementById("loginSubmitBtn").disabled = false;
+            document.getElementById("loginSubmitBtn").textContent = "Connect";
+            document.getElementById("loginModal").classList.add("active");
+            setTimeout(() => document.getElementById("jwtInput").focus(), 100);
+        }
+
+        function hideLoginModal() {
+            document.getElementById("loginModal").classList.remove("active");
+        }
+
+        async function submitLogin() {
+            const raw = document.getElementById("jwtInput").value.trim();
+            const errorEl = document.getElementById("loginError");
+            const btn = document.getElementById("loginSubmitBtn");
+            errorEl.classList.remove("visible");
+
+            if (!raw) {
+                errorEl.textContent = "Please paste your JWT cookie value";
+                errorEl.classList.add("visible");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Connecting...";
+
+            try {
+                const resp = await fetch("/api/wfm/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ jwt: raw }),
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    hideLoginModal();
+                    updateLoginUI(true, data.user);
+                    showToast(`Connected as ${data.user.ingame_name}`, "success");
+                } else {
+                    errorEl.textContent = data.error || "Login failed";
+                    errorEl.classList.add("visible");
+                    btn.disabled = false;
+                    btn.textContent = "Connect";
+                }
+            } catch (e) {
+                errorEl.textContent = "Connection error. Please try again.";
+                errorEl.classList.add("visible");
+                btn.disabled = false;
+                btn.textContent = "Connect";
+            }
+        }
+
+        async function doLogout() {
+            try {
+                await fetch("/api/wfm/logout", { method: "POST" });
+                updateLoginUI(false, null);
+                showToast("Logged out from warframe.market", "success");
+            } catch (e) {
+                console.error("Logout failed:", e);
+            }
+        }
+
+        // ─── My Orders ──────────────────────────────────────────
+
+        async function refreshMyOrders() {
+            if (!isLoggedIn) return;
+
+            const grid = document.getElementById("myOrdersGrid");
+            grid.innerHTML = '<div class="my-orders-empty">Loading orders...</div>';
+
+            try {
+                const resp = await fetch("/api/wfm/orders");
+                const data = await resp.json();
+
+                if (!data.success || !data.orders || data.orders.length === 0) {
+                    _listedSlugs = new Set();
+                    renderSuggestedList();
+                    filterAndSort();
+                    grid.innerHTML = '<div class="my-orders-empty">No active orders</div>';
+                    return;
+                }
+
+                myOrdersCache = data.orders;
+                _listedSlugs = new Set(data.orders.filter(o => o.type === 'sell' && o.slug).map(o => o.slug));
+                renderSuggestedList();
+                filterAndSort();  // re-render table so listed-badge icons appear immediately
+                grid.innerHTML = data.orders.map(o => {
+                    const undercut = o.type === 'sell' && o.undercut;
+                    const canRaise = o.type === 'sell' && o.suggest_raise_to != null;
+                    return `
+                    <div class="order-card ${undercut ? 'undercut' : ''} ${canRaise ? 'can-raise' : ''}">
+                        <div class="order-info">
+                            <div class="order-mod-name">${o.market_url
+                                ? `<a href="${o.market_url}" target="_blank">${o.mod_name}</a>`
+                                : o.mod_name
+                            }</div>
+                            <div class="order-details">
+                                <span class="order-price">${o.platinum}p</span>
+                                <span>x${o.quantity}</span>
+                                <span class="order-type ${o.type}">${o.type}</span>
+                                ${o.visible ? '' : '<span style="color:var(--red)">hidden</span>'}
+                            </div>
+                            ${undercut ? `
+                            <div class="order-undercut-msg">
+                                <span>Lower offer exists (${o.market_min}p). Adjust your price to sell faster.</span>
+                            </div>` : ''}
+                            ${canRaise ? `
+                            <div class="order-raise-msg">
+                                <span>You're the lowest. Next seller at ${o.next_lowest}p — raise to ${o.suggest_raise_to}p to earn more?</span>
+                            </div>` : ''}
+                            ${o.syndicates && o.syndicates.length ? `
+                            <div class="syndicate-badges" style="margin-top: 5px">
+                                ${o.syndicates.map(s => syndicateBadge(s)).join("")}
+                            </div>` : ''}
+                        </div>
+                        <div style="display:flex; gap:6px; align-items:center">
+                            ${undercut || canRaise ? `<button class="btn-adjust-order" data-order-id="${o.id}">Adjust</button>` : ''}
+                            <button class="btn-delete-order" data-order-id="${o.id}" data-mod-name="${o.mod_name.replace(/"/g, '&quot;')}">Delete</button>
+                        </div>
+                    </div>
+                `;
+                }).join("");
+            } catch (e) {
+                grid.innerHTML = '<div class="my-orders-empty">Failed to load orders</div>';
+                console.error("Failed to fetch orders:", e);
+            }
+        }
+
+        async function makeAllVisible() {
+            const hidden = (myOrdersCache || []).filter(o => !o.visible);
+            if (hidden.length === 0) {
+                showToast("Alle Orders sind bereits sichtbar", "success");
+                return;
+            }
+            const btn = document.querySelector('[onclick="makeAllVisible()"]');
+            if (btn) { btn.disabled = true; btn.textContent = "…"; }
+            let ok = 0, fail = 0;
+            for (const o of hidden) {
+                try {
+                    const r = await fetch(`/api/wfm/order/${o.id}/visible`, {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify({visible: true}),
+                    });
+                    const d = await r.json();
+                    if (d.success) ok++; else fail++;
+                } catch { fail++; }
+            }
+            if (btn) { btn.disabled = false; btn.textContent = "👁"; }
+            if (fail === 0) showToast(`${ok} Order${ok !== 1 ? 's' : ''} sichtbar geschaltet`, "success");
+            else showToast(`${ok} ok, ${fail} fehlgeschlagen`, "error");
+            refreshMyOrders();
+        }
+
+        async function deleteOrder(orderId, modName) {
+            const confirmed = await showConfirm(`Delete order for ${modName}?`);
+            if (!confirmed) return;
+
+            try {
+                const resp = await fetch(`/api/wfm/order/${orderId}`, { method: "DELETE" });
+                const data = await resp.json();
+
+                if (data.success) {
+                    showToast(`Deleted order for ${modName}`, "success");
+                    refreshMyOrders();
+                } else {
+                    showToast(data.error || "Failed to delete order", "error");
+                }
+            } catch (e) {
+                showToast("Connection error", "error");
+            }
+        }
+
+        // ─── Price history chart ─────────────────────────────────
+
+        async function openHistoryModal(slug, name) {
+            document.getElementById("historyModalTitle").textContent = name;
+            document.getElementById("historyEmpty").style.display = "none";
+            document.getElementById("historyModal").classList.add("active");
+
+            const resp = await fetch(`/api/history/${slug}`);
+            const rows = await resp.json();
+
+            const canvas = document.getElementById("historyChart");
+            const wrap   = document.getElementById("historyChartWrap");
+            canvas.width  = wrap.clientWidth || 600;
+            canvas.height = 220;
+
+            if (!rows.length) {
+                document.getElementById("historyEmpty").style.display = "";
+                canvas.style.display = "none";
+                return;
+            }
+            canvas.style.display = "";
+
+            // rows are newest-first; reverse for chronological chart
+            const pts = rows.slice(0, 100).reverse();
+            const medians = pts.map(r => r.median_price);
+            const mins    = pts.map(r => r.min_price);
+            const labels  = pts.map(r => r.fetched_at.slice(0, 16).replace("T", " "));
+
+            const ctx = canvas.getContext("2d");
+            const W = canvas.width, H = canvas.height;
+            const pad = { top: 16, right: 16, bottom: 32, left: 36 };
+            const chartW = W - pad.left - pad.right;
+            const chartH = H - pad.top  - pad.bottom;
+
+            const allVals = [...medians, ...mins].filter(v => v != null);
+            const maxV = Math.max(...allVals);
+            const minV = Math.min(...allVals);
+            const range = maxV - minV || 1;
+
+            function xOf(i) { return pad.left + (i / (pts.length - 1 || 1)) * chartW; }
+            function yOf(v) { return pad.top + (1 - (v - minV) / range) * chartH; }
+
+            ctx.clearRect(0, 0, W, H);
+
+            // Grid lines
+            ctx.strokeStyle = "#1e293b";
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = pad.top + (i / 4) * chartH;
+                ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+                const v = Math.round(maxV - (i / 4) * range);
+                ctx.fillStyle = "#94a3b8";
+                ctx.font = "10px system-ui";
+                ctx.textAlign = "right";
+                ctx.fillText(v + "p", pad.left - 4, y + 4);
+            }
+
+            // Area fill for median
+            ctx.beginPath();
+            ctx.moveTo(xOf(0), yOf(medians[0]));
+            medians.forEach((v, i) => ctx.lineTo(xOf(i), yOf(v)));
+            ctx.lineTo(xOf(medians.length - 1), pad.top + chartH);
+            ctx.lineTo(pad.left, pad.top + chartH);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(96,165,250,0.12)";
+            ctx.fill();
+
+            // Median line
+            ctx.beginPath();
+            ctx.strokeStyle = "#60a5fa";
+            ctx.lineWidth = 2;
+            medians.forEach((v, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)));
+            ctx.stroke();
+
+            // Min line
+            ctx.beginPath();
+            ctx.strokeStyle = "#34d399";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 3]);
+            mins.forEach((v, i) => { if (v != null) { i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)); }});
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Endpoint dots
+            [[medians, "#60a5fa"], [mins, "#34d399"]].forEach(([arr, color]) => {
+                const last = arr.length - 1;
+                const v = arr[last];
+                if (v == null) return;
+                ctx.beginPath();
+                ctx.arc(xOf(last), yOf(v), 4, 0, 2 * Math.PI);
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.fillStyle = "#e2e8f0";
+                ctx.font = "bold 11px system-ui";
+                ctx.textAlign = "left";
+                ctx.fillText(v + "p", xOf(last) + 6, yOf(v) + 4);
+            });
+
+            // X-axis: first and last date
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "10px system-ui";
+            ctx.textAlign = "left";
+            ctx.fillText(labels[0], pad.left, H - 8);
+            ctx.textAlign = "right";
+            ctx.fillText(labels[labels.length - 1], W - pad.right, H - 8);
+
+            document.getElementById("historyModalSub").textContent =
+                `Last ${pts.length} snapshots — blue: median, green: min`;
+        }
+
+        // ─── Order placement ────────────────────────────────────
+
+        function openOrderModal(mod) {
+            currentOrderId = null;
+            currentOrderMod = mod;
+            document.getElementById("orderModalTitle").textContent = "Place Sell Order";
+            document.getElementById("orderModName").textContent = mod.name;
+            document.getElementById("orderWarframe").textContent = mod.warframe;
+            document.getElementById("orderMedianHint").textContent = mod.has_data ? mod.median_price + "p" : "--";
+            document.getElementById("orderPlatinum").value = mod.has_data ? mod.median_price : "";
+            document.getElementById("orderQuantity").value = 1;
+            document.getElementById("orderError").classList.remove("visible");
+            document.getElementById("orderSubmitBtn").disabled = false;
+            document.getElementById("orderSubmitBtn").textContent = "Place Order";
+            const l5 = mod.lowest_5 || [];
+            if (l5.length) {
+                document.getElementById("orderLowest5").textContent = l5.map(p => p + "p").join(" · ");
+                document.getElementById("orderLowest5Row").style.display = "";
+            } else {
+                document.getElementById("orderLowest5Row").style.display = "none";
+            }
+            document.getElementById("orderModal").classList.add("active");
+            setTimeout(() => document.getElementById("orderPlatinum").focus(), 100);
+        }
+
+        function openOrderModalForAdjust(orderId) {
+            const order = myOrdersCache.find(o => o.id === orderId);
+            if (!order || !order.slug) return;
+            const mod = allMods.find(m => m.slug === order.slug);
+            if (!mod) {
+                showToast("Mod not found in list. Refresh the page.", "error");
+                return;
+            }
+            currentOrderId = orderId;
+            currentOrderMod = mod;
+            const suggested = order.suggest_raise_to != null
+                ? order.suggest_raise_to
+                : (order.market_min != null ? Math.max(1, order.market_min - 1) : (mod.min_price || mod.median_price || ""));
+            const hintText = order.suggest_raise_to != null
+                ? "Next lowest: " + order.next_lowest + "p"
+                : (mod.has_data ? "Lowest: " + order.market_min + "p" : "--");
+            document.getElementById("orderModalTitle").textContent = "Adjust your sell order";
+            document.getElementById("orderModName").textContent = mod.name;
+            document.getElementById("orderWarframe").textContent = mod.warframe;
+            document.getElementById("orderMedianHint").textContent = hintText;
+            document.getElementById("orderPlatinum").value = suggested;
+            document.getElementById("orderQuantity").value = order.quantity || 1;
+            document.getElementById("orderError").classList.remove("visible");
+            document.getElementById("orderSubmitBtn").disabled = false;
+            document.getElementById("orderSubmitBtn").textContent = "Update order";
+            const l5a = mod.lowest_5 || [];
+            if (l5a.length) {
+                document.getElementById("orderLowest5").textContent = l5a.map(p => p + "p").join(" · ");
+                document.getElementById("orderLowest5Row").style.display = "";
+            } else {
+                document.getElementById("orderLowest5Row").style.display = "none";
+            }
+            document.getElementById("orderModal").classList.add("active");
+            setTimeout(() => document.getElementById("orderPlatinum").focus(), 100);
+        }
+
+        function hideOrderModal() {
+            document.getElementById("orderModal").classList.remove("active");
+            currentOrderMod = null;
+            currentOrderId = null;
+        }
+
+        async function submitOrder() {
+            if (!currentOrderMod) return;
+
+            const platinum = parseInt(document.getElementById("orderPlatinum").value);
+            const quantity = parseInt(document.getElementById("orderQuantity").value) || 1;
+            const errorEl = document.getElementById("orderError");
+            const submitBtn = document.getElementById("orderSubmitBtn");
+
+            if (!platinum || platinum < 1) {
+                errorEl.textContent = "Please enter a valid price.";
+                errorEl.classList.add("visible");
+                return;
+            }
+
+            errorEl.classList.remove("visible");
+            submitBtn.disabled = true;
+            const isAdjust = !!currentOrderId;
+            submitBtn.innerHTML = isAdjust
+                ? '<span class="spinner"></span> Updating...'
+                : '<span class="spinner"></span> Placing order...';
+
+            try {
+                const resp = await fetch("/api/wfm/order", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        slug: currentOrderMod.slug,
+                        platinum: platinum,
+                        quantity: quantity,
+                        type: "sell",
+                        rank: 0,
+                        visible: true,
+                    }),
+                });
+                const data = await resp.json();
+
+                if (!data.success) {
+                    errorEl.textContent = data.error || "Failed to place order.";
+                    errorEl.classList.add("visible");
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = isAdjust ? "Update order" : "Place Order";
+                    return;
+                }
+
+                // Create succeeded — now remove old order (if adjusting)
+                if (isAdjust) {
+                    await fetch(`/api/wfm/order/${currentOrderId}`, { method: "DELETE" });
+                }
+
+                const modName = currentOrderMod.name;
+                hideOrderModal();
+                showToast(
+                    isAdjust
+                        ? `Order updated: ${modName} at ${platinum}p x${quantity}`
+                        : `Sell order placed: ${modName} for ${platinum}p x${quantity}`,
+                    "success"
+                );
+                await new Promise(r => setTimeout(r, 800));
+                await refreshMyOrders();
+            } catch (e) {
+                errorEl.textContent = "Connection error. Please try again.";
+                errorEl.classList.add("visible");
+                submitBtn.disabled = false;
+                submitBtn.textContent = isAdjust ? "Update order" : "Place Order";
+            }
+        }
+
+        // ─── Modal keyboard handlers ────────────────────────────
+
+        document.getElementById("loginModal").addEventListener("click", (e) => {
+            if (e.target === e.currentTarget) hideLoginModal();
+        });
+
+        document.getElementById("orderModal").addEventListener("click", (e) => {
+            if (e.target === e.currentTarget) hideOrderModal();
+        });
+
+        document.getElementById("historyModal").addEventListener("click", (e) => {
+            if (e.target === e.currentTarget) e.currentTarget.classList.remove("active");
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                hideLoginModal();
+                hideOrderModal();
+                document.getElementById("historyModal").classList.remove("active");
+            }
+            if (e.key === "Enter") {
+                if (document.getElementById("loginModal").classList.contains("active")) {
+                    submitLogin();
+                } else if (document.getElementById("orderModal").classList.contains("active")) {
+                    submitOrder();
+                }
+            }
+        });
+
+        // ─── Event listeners ────────────────────────────────────
+
         document.getElementById("searchBox").addEventListener("input", filterAndSort);
         document.getElementById("sortSelect").addEventListener("change", filterAndSort);
 
@@ -592,16 +2401,32 @@
             const btn = e.target.closest(".filter-btn");
             if (!btn) return;
 
-            const syndicate = btn.dataset.syndicate;
+            const allBtn = document.querySelector('.filter-btn[data-syndicate="all"]');
 
-            if (syndicate === "all") {
-                // "All" clears all selections
+            if (btn.dataset.syndicate === "all") {
                 selectedSyndicates.clear();
                 document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
                 btn.classList.add("active");
+            } else if (btn.classList.contains("filter-group-btn")) {
+                // Group button: toggle all syndicates in the group
+                const groupSyndicates = btn.dataset.syndicates.split(",").map(s => s.trim()).filter(Boolean);
+                const allActive = groupSyndicates.every(s => selectedSyndicates.has(s));
+                if (allActive) {
+                    groupSyndicates.forEach(s => selectedSyndicates.delete(s));
+                    btn.classList.remove("active");
+                } else {
+                    groupSyndicates.forEach(s => selectedSyndicates.add(s));
+                    btn.classList.add("active");
+                }
+                // Sync individual buttons
+                document.querySelectorAll(".filter-btn[data-syndicate]").forEach(b => {
+                    if (b.dataset.syndicate !== "all") {
+                        b.classList.toggle("active", selectedSyndicates.has(b.dataset.syndicate));
+                    }
+                });
+                allBtn.classList.toggle("active", selectedSyndicates.size === 0);
             } else {
-                // Toggle this syndicate
-                const allBtn = document.querySelector('.filter-btn[data-syndicate="all"]');
+                const syndicate = btn.dataset.syndicate;
                 if (selectedSyndicates.has(syndicate)) {
                     selectedSyndicates.delete(syndicate);
                     btn.classList.remove("active");
@@ -609,17 +2434,229 @@
                     selectedSyndicates.add(syndicate);
                     btn.classList.add("active");
                 }
-                // Update "All" button state
-                if (selectedSyndicates.size === 0) {
-                    allBtn.classList.add("active");
-                } else {
-                    allBtn.classList.remove("active");
-                }
+                allBtn.classList.toggle("active", selectedSyndicates.size === 0);
             }
+            saveSyndicateSelection();
+            syncSyndicateFilterButtons();
+            renderSuggestedList();
             filterAndSort();
         });
 
-        // Initial load + auto-refresh
+        // ─── Focus trap for modals ───────────────────────────────
+
+        function trapFocus(modal, e) {
+            const focusable = modal.querySelectorAll('button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])');
+            if (!focusable.length) return;
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            if (e.shiftKey) {
+                if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+            } else {
+                if (document.activeElement === last)  { e.preventDefault(); first.focus(); }
+            }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key !== "Tab") return;
+            const active = document.querySelector(".modal-overlay.active");
+            if (active) trapFocus(active, e);
+        });
+
+        // ─── Event delegation (avoids inline-JSON onclick XSS) ──
+
+        document.addEventListener("click", function(e) {
+            const nameLink = e.target.closest(".mod-name-link[data-slug]");
+            if (nameLink) {
+                openHistoryModal(nameLink.dataset.slug, nameLink.dataset.name);
+                return;
+            }
+            const sellBtn = e.target.closest(".btn-sell[data-slug]");
+            if (sellBtn) {
+                const slug = sellBtn.dataset.slug;
+                const mod = allMods.find(m => m.slug === slug);
+                if (mod) openOrderModal(mod);
+                return;
+            }
+            const adjustBtn = e.target.closest(".btn-adjust-order[data-order-id]");
+            if (adjustBtn) {
+                openOrderModalForAdjust(adjustBtn.dataset.orderId);
+                return;
+            }
+            const deleteBtn = e.target.closest(".btn-delete-order[data-order-id]");
+            if (deleteBtn) {
+                deleteOrder(deleteBtn.dataset.orderId, deleteBtn.dataset.modName);
+                return;
+            }
+        });
+
+        // ─── Notifications ──────────────────────────────────────
+
+        const _seenNotifications = new Set();
+        let _notificationQueue = [];
+        let _visibleNotifCount = 0;
+        const MAX_VISIBLE_NOTIFS = 3;
+        let _notifEnabled = false;
+        let _notifFirstPoll = true;
+
+        async function initNotifications() {
+            try {
+                const r = await fetch("/api/settings/threshold");
+                const d = await r.json();
+                document.getElementById("thresholdInput").value = d.threshold;
+            } catch (e) {}
+        }
+
+        async function saveThreshold() {
+            const val = parseInt(document.getElementById("thresholdInput").value) || 20;
+            try {
+                await fetch("/api/settings/threshold", {
+                    method: "POST",
+                    headers: {"Content-Type": "application/json"},
+                    body: JSON.stringify({threshold: val}),
+                });
+                _seenNotifications.clear();
+                renderSuggestedList();
+                filterAndSort();
+                showToast("Schwellenwert gespeichert: " + val + "p", "success");
+            } catch (e) { showToast("Speichern fehlgeschlagen", "error"); }
+        }
+
+        async function toggleNotifications() {
+            if (Notification.permission === "denied") {
+                showToast("Browser-Benachrichtigungen sind blockiert. Bitte in den Browser-Einstellungen erlauben.", "error");
+                return;
+            }
+            if (Notification.permission !== "granted") {
+                const perm = await Notification.requestPermission();
+                if (perm !== "granted") {
+                    showToast("Benachrichtigungen nicht erlaubt.", "error");
+                    return;
+                }
+            }
+            _notifEnabled = !_notifEnabled;
+            document.getElementById("bellBtn").classList.toggle("active", _notifEnabled);
+            showToast(_notifEnabled ? "Browser-Benachrichtigungen aktiviert 🔔" : "Browser-Benachrichtigungen deaktiviert", "success");
+        }
+
+        function _enqueueNotification(n) {
+            const key = `${n.type}:${n.slug}`;
+            if (_seenNotifications.has(key)) return;
+            _seenNotifications.add(key);
+            _notificationQueue.push(n);
+            _drainNotifQueue();
+        }
+
+        function _drainNotifQueue() {
+            while (_visibleNotifCount < MAX_VISIBLE_NOTIFS && _notificationQueue.length > 0) {
+                _showNotifToast(_notificationQueue.shift());
+            }
+        }
+
+        function _showNotifToast(n) {
+            // Undercuts are shown inline on the order card — no toast needed
+            if (n.type === "undercut") return;
+
+            _visibleNotifCount++;
+            const container = document.getElementById("toastContainer");
+            const el = document.createElement("div");
+
+            el.className = "toast notify-profitable";
+            el.innerHTML = `
+                <div class="notify-header">
+                    <span class="notify-tag profitable">Profitabel</span>
+                    <span>${n.mod_name}</span>
+                </div>
+                <div class="notify-body">Median: ${n.median}p &nbsp;·&nbsp; Empfohlen: <strong>${n.suggested_price}p</strong></div>
+                <div class="notify-actions">
+                    <button class="notify-btn-yes" data-slug="${n.slug}" data-price="${n.suggested_price}" data-name="${n.mod_name.replace(/"/g,'&quot;')}">Jetzt einstellen</button>
+                    <button class="notify-btn-no" onclick="this.closest('.toast').remove(); _visibleNotifCount--; _drainNotifQueue();">Nein</button>
+                </div>`;
+            el.querySelector(".notify-btn-yes").addEventListener("click", async function() {
+                const slug = this.dataset.slug;
+                const price = parseInt(this.dataset.price);
+                this.disabled = true;
+                this.textContent = "…";
+                try {
+                    const resp = await fetch("/api/wfm/order", {
+                        method: "POST",
+                        headers: {"Content-Type": "application/json"},
+                        body: JSON.stringify({slug, platinum: price, quantity: 1, type: "sell", rank: 0, visible: true}),
+                    });
+                    const d = await resp.json();
+                    if (d.success) {
+                        showToast("✓ Angebot für " + this.dataset.name + " eingestellt (" + price + "p)", "success");
+                        el.remove();
+                        _visibleNotifCount--;
+                        _drainNotifQueue();
+                        refreshMyOrders();
+                    } else {
+                        this.textContent = "Fehler";
+                        showToast(d.error || "Fehler beim Einstellen", "error");
+                    }
+                } catch(e) {
+                    this.textContent = "Fehler";
+                }
+            });
+
+            container.appendChild(el);
+
+            // Auto-dismiss after 12s
+            setTimeout(() => {
+                if (el.parentNode) {
+                    el.classList.add("fade-out");
+                    setTimeout(() => { el.remove(); _visibleNotifCount--; _drainNotifQueue(); }, 300);
+                }
+            }, 12000);
+
+            // Desktop notification
+            if (_notifEnabled && Notification.permission === "granted" && document.visibilityState === "hidden") {
+                const title = n.type === "undercut"
+                    ? `Unterboten: ${n.mod_name}`
+                    : `Profitabel: ${n.mod_name}`;
+                const body = n.type === "undercut"
+                    ? `Dein Preis ${n.your_price}p, Markt bei ${n.market_min}p`
+                    : `Median ${n.median}p · Empfohlen: ${n.suggested_price}p`;
+                new Notification(title, {body, tag: `${n.type}-${n.slug}`, icon: "/static/favicon.ico"});
+            }
+        }
+
+        async function pollNotifications() {
+            if (!isLoggedIn) return;
+            try {
+                const r = await fetch("/api/notifications");
+                const data = await r.json();
+                const notifs = data.notifications || [];
+
+                // On first poll: silently mark all profitable items as seen (avoid flood).
+                // Undercuts are always shown — they need immediate action.
+                if (_notifFirstPoll) {
+                    _notifFirstPoll = false;
+                    notifs.forEach(n => {
+                        if (n.type === "profitable") _seenNotifications.add(`profitable:${n.slug}`);
+                    });
+                    // Still show undercuts on first poll
+                    notifs.filter(n => n.type === "undercut").forEach(_enqueueNotification);
+                } else {
+                    notifs.forEach(_enqueueNotification);
+                }
+
+                // Update bell badge
+                const pending = _notificationQueue.length + _visibleNotifCount;
+                const badge = document.getElementById("bellBadge");
+                if (pending > 0) {
+                    badge.textContent = pending > 9 ? "9+" : pending;
+                    badge.style.display = "block";
+                } else {
+                    badge.style.display = "none";
+                }
+            } catch (e) {}
+        }
+
+        // ─── Initial load ───────────────────────────────────────
+
+        initSidebarState();
+        loadSyndicateSelection();
+        buildSettingsSyndicateList();
+        checkLoginStatus();   // Restore login state if session survived restart
         fetchMods();
         setInterval(fetchMods, 30000); // Poll every 30s for updates
     </script>
