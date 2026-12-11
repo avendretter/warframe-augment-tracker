@@ -22,6 +22,10 @@ _last_full_fetch: float = 0
 _fetch_in_progress: bool = False
 _fetch_progress: dict = {"current": 0, "total": 0}
 
+# Slugs the user has active sell orders on; refreshed every 1 min (only these items)
+_user_order_slugs: set = set()
+_user_order_slugs_lock = threading.Lock()
+
 
 # ─── Public accessors ───────────────────────────────────────────────────
 
@@ -129,8 +133,8 @@ def fetch_all_prices() -> None:
             except Exception as e:
                 logger.warning("DB write failed for %s: %s", slug, e)
 
-            logger.info("[%d/%d] %s: %dp min (%d live sellers)",
-                        i + 1, total, name, stats["min"], stats["live_sellers"])
+            logger.debug("[%d/%d] %s: %dp min (%d live sellers)",
+                         i + 1, total, name, stats["min"], stats["live_sellers"])
         else:
             results[slug] = None
             logger.info("[%d/%d] %s: no data", i + 1, total, name)
@@ -152,6 +156,55 @@ def fetch_all_prices() -> None:
     _fetch_in_progress = False
     logger.info("Price fetch complete. Got data for %d/%d mods.",
                 sum(1 for v in results.values() if v), total)
+
+
+# ─── User-order slugs refresh (every 1 min, only those items) ─────────────
+
+def set_user_order_slugs(slugs: set) -> None:
+    """Set the list of slugs the user has active sell orders on.
+    Prices for these slugs are refreshed every 1 min."""
+    with _user_order_slugs_lock:
+        _user_order_slugs.clear()
+        _user_order_slugs.update(slugs)
+
+
+def get_user_order_slugs() -> list:
+    """Return a copy of slugs to refresh (for the background loop)."""
+    with _user_order_slugs_lock:
+        return list(_user_order_slugs)
+
+
+def refresh_prices_for_slugs(slugs: list) -> None:
+    """Fetch and update cache (and DB) for the given slugs only. Rate-limited."""
+    if not slugs:
+        return
+    fetched_at = datetime.now(timezone.utc).isoformat()
+    for slug in slugs:
+        try:
+            orders = fetch_item_orders(slug)
+            stats = compute_price_stats(orders)
+            with _cache_lock:
+                if stats:
+                    _price_cache[slug] = stats
+                    try:
+                        save_price_snapshot(slug, stats, fetched_at)
+                    except Exception as e:
+                        logger.warning("DB write failed for %s: %s", slug, e)
+                else:
+                    _price_cache[slug] = None
+        except Exception as e:
+            logger.warning("Refresh price for %s failed: %s", slug, e)
+        time.sleep(RATE_LIMIT_DELAY)
+    logger.debug("Refreshed prices for %d user-order slugs", len(slugs))
+
+
+def _run_user_order_slugs_refresh_loop() -> None:
+    """Background loop: every 60s refresh prices only for slugs the user has orders on."""
+    while True:
+        time.sleep(60)
+        slugs = get_user_order_slugs()
+        if slugs:
+            refresh_prices_for_slugs(slugs)
 
 
 # ─── Cache access ────────────────────────────────────────────────────────

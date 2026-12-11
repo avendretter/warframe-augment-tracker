@@ -4,30 +4,49 @@ import threading
 import time
 from datetime import datetime, timezone
 
-from flask import Blueprint, jsonify, render_template
+from flask import Blueprint, jsonify, render_template, request
 
 from tracker.augment_data import SYNDICATE_COLORS
 from tracker.database import get_price_history
 from tracker.fetcher import (
     build_mod_table,
     fetch_all_prices,
+    get_cached_prices,
     get_fetch_progress,
     get_last_fetch_time,
     is_fetching,
+    set_user_order_slugs,
+    _run_user_order_slugs_refresh_loop,
+)
+from tracker.market_auth import (
+    create_order,
+    delete_order,
+    fetch_user_orders,
+    get_session_status,
+    logout,
+    set_jwt,
+    warm_augment_item_ids,
 )
 
 bp = Blueprint("main", __name__)
 
 _initial_fetch_started = False
+_augment_prewarm_started = False
+_user_order_refresh_loop_started = False
 
 
 @bp.before_app_request
 def _trigger_initial_fetch():
-    global _initial_fetch_started
+    global _initial_fetch_started, _augment_prewarm_started, _user_order_refresh_loop_started
     if not _initial_fetch_started:
         _initial_fetch_started = True
-        thread = threading.Thread(target=fetch_all_prices, daemon=True)
-        thread.start()
+        threading.Thread(target=fetch_all_prices, daemon=True).start()
+    if not _augment_prewarm_started:
+        _augment_prewarm_started = True
+        threading.Thread(target=warm_augment_item_ids, daemon=True).start()
+    if not _user_order_refresh_loop_started:
+        _user_order_refresh_loop_started = True
+        threading.Thread(target=_run_user_order_slugs_refresh_loop, daemon=True).start()
 
 
 @bp.route("/")
@@ -66,3 +85,106 @@ def api_refresh():
 @bp.route("/api/history/<slug>")
 def api_history(slug):
     return jsonify(get_price_history(slug))
+
+
+# ─── Warframe.market authentication & orders ─────────────────────────────
+
+@bp.route("/api/wfm/login", methods=["POST"])
+def api_wfm_login():
+    data = request.get_json(silent=True) or {}
+    token = data.get("jwt", "").strip()
+
+    if not token:
+        return jsonify({"success": False, "error": "JWT token is required"}), 400
+
+    result = set_jwt(token)
+    status_code = 200 if result["success"] else 401
+    return jsonify(result), status_code
+
+
+@bp.route("/api/wfm/logout", methods=["POST"])
+def api_wfm_logout():
+    logout()
+    return jsonify({"success": True})
+
+
+@bp.route("/api/wfm/status")
+def api_wfm_status():
+    return jsonify(get_session_status())
+
+
+@bp.route("/api/wfm/order", methods=["POST"])
+def api_wfm_order():
+    data = request.get_json(silent=True) or {}
+    slug = data.get("slug", "").strip()
+    platinum = data.get("platinum")
+    quantity = data.get("quantity", 1)
+    order_type = data.get("type", "sell")
+    rank = data.get("rank", 0)
+    visible = data.get("visible", True)
+
+    if not slug:
+        return jsonify({"success": False, "error": "Item slug is required"}), 400
+    if not platinum or not isinstance(platinum, (int, float)) or platinum < 1:
+        return jsonify({"success": False, "error": "Valid platinum price is required"}), 400
+
+    result = create_order(
+        slug=slug,
+        platinum=int(platinum),
+        quantity=int(quantity),
+        order_type=order_type,
+        rank=int(rank),
+        visible=bool(visible),
+    )
+    status_code = 200 if result["success"] else 400
+    return jsonify(result), status_code
+
+
+@bp.route("/api/wfm/orders")
+def api_wfm_orders():
+    result = fetch_user_orders()
+    if not result.get("success") or "orders" not in result:
+        status_code = 200 if result.get("success") else 400
+        return jsonify(result), status_code
+
+    orders = result["orders"]
+    prices = get_cached_prices()
+
+    for o in orders:
+        if o.get("type") != "sell" or not o.get("slug"):
+            continue
+        stats = prices.get(o["slug"])
+        if not stats:
+            o["market_min"] = None
+            o["undercut"] = False
+            o["next_lowest"] = None
+            o["suggest_raise_to"] = None
+            continue
+        market_min = stats.get("min")
+        user_price = o.get("platinum", 0)
+        lowest_5 = stats.get("lowest_5") or []
+        o["market_min"] = market_min
+        o["undercut"] = market_min is not None and market_min < user_price
+        # When we're the lowest, suggest raising to just below next seller
+        o["next_lowest"] = None
+        o["suggest_raise_to"] = None
+        if not o["undercut"] and market_min is not None and user_price == market_min:
+            next_above = [p for p in lowest_5 if p > user_price]
+            if next_above:
+                next_lowest = min(next_above)
+                o["next_lowest"] = next_lowest
+                o["suggest_raise_to"] = max(1, next_lowest - 1)
+
+    # So we refresh prices only for these slugs every 1 min
+    sell_slugs = {o["slug"] for o in orders if o.get("type") == "sell" and o.get("slug")}
+    set_user_order_slugs(sell_slugs)
+
+    status_code = 200
+    return jsonify(result), status_code
+
+
+@bp.route("/api/wfm/order/<order_id>", methods=["DELETE"])
+def api_wfm_delete_order(order_id):
+    result = delete_order(order_id)
+    status_code = 200 if result["success"] else 400
+    return jsonify(result), status_code

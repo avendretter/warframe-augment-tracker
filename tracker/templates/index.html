@@ -325,6 +325,474 @@
         }
 
         footer a { color: var(--accent); text-decoration: none; }
+
+        /* ─── Login button & user display ─────────────────────── */
+
+        .status-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-login {
+            background: transparent;
+            color: var(--accent);
+            border: 1px solid var(--accent);
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .btn-login:hover { background: var(--accent); color: #000; }
+
+        .user-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 4px 12px;
+            background: rgba(52, 211, 153, 0.1);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            border-radius: 20px;
+            font-size: 0.82rem;
+            color: var(--green);
+        }
+
+        .user-badge .user-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+        }
+
+        .btn-logout {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover { color: var(--red); border-color: var(--red); }
+
+        /* ─── Modal / Popup ───────────────────────────────────── */
+
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.7);
+            backdrop-filter: blur(4px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 28px;
+            width: 100%;
+            max-width: 400px;
+            transform: translateY(20px) scale(0.97);
+            transition: transform 0.2s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0) scale(1);
+        }
+
+        .modal h2 {
+            font-size: 1.2rem;
+            margin-bottom: 6px;
+        }
+
+        .modal .subtitle {
+            color: var(--text-dim);
+            font-size: 0.82rem;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 14px;
+        }
+
+        .form-group label {
+            display: block;
+            font-size: 0.8rem;
+            color: var(--text-dim);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text);
+            font-size: 0.9rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        .form-input:focus { border-color: var(--accent); }
+
+        .form-error {
+            color: var(--red);
+            font-size: 0.8rem;
+            margin-top: 8px;
+            display: none;
+        }
+
+        .form-error.visible { display: block; }
+
+        .modal-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .modal-actions .btn { flex: 1; padding: 10px; }
+
+        .btn-cancel {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            padding: 10px 18px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            flex: 1;
+        }
+
+        .btn-cancel:hover { border-color: var(--text-dim); color: var(--text); }
+
+        /* ─── Login steps ─────────────────────────────────────── */
+
+        .login-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            margin-bottom: 8px;
+        }
+
+        .login-step {
+            display: flex;
+            gap: 14px;
+            align-items: flex-start;
+        }
+
+        .step-number {
+            flex-shrink: 0;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: rgba(96, 165, 250, 0.15);
+            color: var(--accent);
+            font-weight: 700;
+            font-size: 0.82rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 2px;
+        }
+
+        .step-content { flex: 1; min-width: 0; }
+
+        .step-title {
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 3px;
+        }
+
+        .step-desc {
+            color: var(--text-dim);
+            font-size: 0.78rem;
+            line-height: 1.5;
+        }
+
+        .step-desc kbd {
+            display: inline-block;
+            padding: 1px 5px;
+            font-size: 0.72rem;
+            font-family: monospace;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text);
+        }
+
+        .step-desc code {
+            color: var(--accent);
+            font-size: 0.78rem;
+        }
+
+        /* ─── My Orders section ───────────────────────────────── */
+
+        .my-orders-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .my-orders-title {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--text);
+        }
+
+        .my-orders-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .order-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            transition: border-color 0.2s;
+        }
+
+        .order-card:hover { border-color: var(--accent); }
+
+        .order-info { flex: 1; min-width: 0; }
+
+        .order-mod-name {
+            font-weight: 600;
+            font-size: 0.88rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .order-mod-name a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .order-mod-name a:hover { color: var(--accent); }
+
+        .order-details {
+            display: flex;
+            gap: 12px;
+            margin-top: 4px;
+            font-size: 0.78rem;
+            color: var(--text-dim);
+        }
+
+        .order-price {
+            color: var(--yellow);
+            font-weight: 700;
+        }
+
+        .order-type {
+            text-transform: uppercase;
+            font-size: 0.68rem;
+            font-weight: 600;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .order-type.sell { color: var(--green); background: rgba(52, 211, 153, 0.1); }
+        .order-type.buy { color: var(--accent); background: rgba(96, 165, 250, 0.1); }
+
+        .btn-delete-order {
+            background: transparent;
+            color: var(--text-dim);
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-delete-order:hover { color: var(--red); border-color: var(--red); }
+
+        .order-card.undercut { border-color: var(--yellow); background: linear-gradient(135deg, var(--bg-card) 0%, rgba(234, 179, 8, 0.06) 100%); }
+        .order-card.can-raise { border-color: var(--green); background: linear-gradient(135deg, var(--bg-card) 0%, rgba(52, 211, 153, 0.06) 100%); }
+        .order-undercut-msg {
+            font-size: 0.75rem;
+            color: var(--yellow);
+            margin-top: 6px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .order-raise-msg {
+            font-size: 0.75rem;
+            color: var(--green);
+            margin-top: 6px;
+        }
+        .btn-adjust-order {
+            background: var(--yellow);
+            color: #111;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .btn-adjust-order:hover { filter: brightness(1.1); }
+
+        .my-orders-empty {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 20px;
+            color: var(--text-dim);
+            font-size: 0.85rem;
+        }
+
+        /* ─── Sell button in table ────────────────────────────── */
+
+        .btn-sell {
+            background: transparent;
+            color: var(--green);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            padding: 4px 12px;
+            border-radius: 6px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .btn-sell:hover { background: var(--green); color: #000; }
+        .btn-sell:disabled { opacity: 0.3; cursor: not-allowed; }
+
+        /* ─── Order modal extras ──────────────────────────────── */
+
+        .order-item-info {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 12px 16px;
+            margin-bottom: 16px;
+        }
+
+        .order-item-name {
+            font-weight: 600;
+            font-size: 1rem;
+            margin-bottom: 2px;
+        }
+
+        .order-item-warframe {
+            color: var(--text-dim);
+            font-size: 0.82rem;
+        }
+
+        .price-hint {
+            font-size: 0.75rem;
+            color: var(--text-dim);
+            margin-top: 4px;
+        }
+
+        .price-hint span { color: var(--yellow); font-weight: 600; }
+
+        .form-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .form-row .form-group { flex: 1; }
+
+        /* ─── Toast notifications ─────────────────────────────── */
+
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .toast {
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            animation: toastIn 0.3s ease;
+            max-width: 380px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+
+        .toast.success {
+            background: rgba(52, 211, 153, 0.15);
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            color: var(--green);
+        }
+
+        .toast.error {
+            background: rgba(248, 113, 113, 0.15);
+            border: 1px solid rgba(248, 113, 113, 0.3);
+            color: var(--red);
+        }
+
+        .toast.fade-out { animation: toastOut 0.3s ease forwards; }
+
+        @keyframes toastIn {
+            from { opacity: 0; transform: translateX(40px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes toastOut {
+            from { opacity: 1; transform: translateX(0); }
+            to { opacity: 0; transform: translateX(40px); }
+        }
+
+        /* ─── Spinner ─────────────────────────────────────────── */
+
+        .spinner {
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
     </style>
 </head>
 <body>
@@ -342,7 +810,15 @@
                 </span>
                 <span id="lastUpdated" style="font-size:0.8rem; color:var(--text-dim)"></span>
             </div>
-            <button id="refreshBtn" class="btn" onclick="refreshPrices()">Refresh Prices</button>
+            <div class="status-actions">
+                <button id="refreshBtn" class="btn" onclick="refreshPrices()">Refresh Prices</button>
+                <div id="loginArea">
+                    <button class="btn-login" onclick="showLoginModal()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        Login
+                    </button>
+                </div>
+            </div>
         </div>
 
         <div class="summary-cards" id="summaryCards">
@@ -361,6 +837,17 @@
             <div class="summary-card">
                 <div class="label">Avg Median Price</div>
                 <div class="value" id="avgPrice">--</div>
+            </div>
+        </div>
+
+        <!-- My Orders (visible when logged in) -->
+        <div id="myOrdersSection" style="display: none">
+            <div class="my-orders-header">
+                <h2 class="my-orders-title">My Orders</h2>
+                <button class="btn" onclick="refreshMyOrders()" style="font-size: 0.78rem; padding: 5px 12px">Refresh</button>
+            </div>
+            <div class="my-orders-grid" id="myOrdersGrid">
+                <div class="no-data" style="padding: 20px">Loading orders...</div>
             </div>
         </div>
 
@@ -399,6 +886,7 @@
                         <th>Avg Price</th>
                         <th>Live Sellers</th>
                         <th>Total Sellers</th>
+                        <th id="sellHeader" style="display:none">Sell</th>
                     </tr>
                 </thead>
                 <tbody id="modTable">
@@ -417,11 +905,97 @@
         </footer>
     </div>
 
+    <!-- Login Modal -->
+    <div class="modal-overlay" id="loginModal">
+        <div class="modal" style="max-width: 480px">
+            <h2>Connect to warframe.market</h2>
+            <p class="subtitle">Link your warframe.market session to place sell orders directly</p>
+
+            <div class="login-steps">
+                <div class="login-step">
+                    <div class="step-number">1</div>
+                    <div class="step-content">
+                        <div class="step-title">Login on warframe.market</div>
+                        <div class="step-desc">Opens in a new window — sign in if you aren't already</div>
+                        <button class="btn" onclick="window.open('https://warframe.market/auth/signin', 'wfm_login', 'width=500,height=700')" style="margin-top: 8px; font-size: 0.8rem; padding: 6px 14px">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -1px; margin-right: 4px"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                            Open warframe.market
+                        </button>
+                    </div>
+                </div>
+                <div class="login-step">
+                    <div class="step-number">2</div>
+                    <div class="step-content">
+                        <div class="step-title">Copy your JWT cookie</div>
+                        <div class="step-desc">
+                            On the warframe.market page, press <kbd>F12</kbd> →
+                            <strong>Application</strong> tab → <strong>Cookies</strong> →
+                            <code>https://warframe.market</code> →
+                            find the row named <code>JWT</code> →
+                            double-click its <strong>Value</strong> and copy it
+                        </div>
+                    </div>
+                </div>
+                <div class="login-step">
+                    <div class="step-number">3</div>
+                    <div class="step-content">
+                        <div class="step-title">Paste it here</div>
+                        <input type="text" id="jwtInput" class="form-input" placeholder="eyJ0eXAiOiJKV1Qi..." spellcheck="false" autocomplete="off" style="margin-top: 6px; font-size: 0.82rem; font-family: monospace">
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-error" id="loginError"></div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="hideLoginModal()">Cancel</button>
+                <button class="btn" id="loginSubmitBtn" onclick="submitLogin()">Connect</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Order Modal -->
+    <div class="modal-overlay" id="orderModal">
+        <div class="modal">
+            <h2 id="orderModalTitle">Place Sell Order</h2>
+            <p class="subtitle">Create a sell listing on warframe.market</p>
+            <div class="order-item-info">
+                <div class="order-item-name" id="orderModName">--</div>
+                <div class="order-item-warframe" id="orderWarframe">--</div>
+            </div>
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="orderPlatinum">Price (Platinum)</label>
+                    <input type="number" id="orderPlatinum" class="form-input" min="1" step="1" placeholder="10">
+                    <div class="price-hint">Median: <span id="orderMedianHint">--</span></div>
+                </div>
+                <div class="form-group">
+                    <label for="orderQuantity">Quantity</label>
+                    <input type="number" id="orderQuantity" class="form-input" min="1" max="100" step="1" value="1">
+                </div>
+            </div>
+            <div class="form-error" id="orderError"></div>
+            <div class="modal-actions">
+                <button class="btn-cancel" onclick="hideOrderModal()">Cancel</button>
+                <button class="btn" id="orderSubmitBtn" onclick="submitOrder()" style="background: var(--green)">Place Order</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer"></div>
+
     <script>
         const SYNDICATE_COLORS = {{ syndicate_colors | tojson }};
         let allMods = [];
         let selectedSyndicates = new Set();  // empty = show all
         let pollInterval = null;
+        let ordersPollInterval = null;  // poll user orders every 1 min when logged in
+        let isLoggedIn = false;
+        let currentOrderMod = null;
+        let currentOrderId = null;   // set when adjusting an existing order (delete then create)
+        let myOrdersCache = [];
+
+        // ─── Helpers ────────────────────────────────────────────
 
         function priceClass(price) {
             if (!price || price === 0) return "price-none";
@@ -445,10 +1019,29 @@
             return `<span class="syndicate-badge" style="color:${color}; border-color:${color}40; background:${color}15" title="${syndicate}">${short}</span>`;
         }
 
+        // ─── Toast notifications ────────────────────────────────
+
+        function showToast(message, type = "success") {
+            const container = document.getElementById("toastContainer");
+            const toast = document.createElement("div");
+            toast.className = `toast ${type}`;
+            const icon = type === "success" ? "&#10003;" : "&#10007;";
+            toast.innerHTML = `<span>${icon}</span> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.classList.add("fade-out");
+                setTimeout(() => toast.remove(), 300);
+            }, 4000);
+        }
+
+        // ─── Table rendering ────────────────────────────────────
+
         function renderTable(mods) {
             const tbody = document.getElementById("modTable");
+            const colspan = isLoggedIn ? 10 : 9;
+
             if (!mods.length) {
-                tbody.innerHTML = '<tr><td colspan="9" class="no-data">No mods match your search</td></tr>';
+                tbody.innerHTML = `<tr><td colspan="${colspan}" class="no-data">No mods match your search</td></tr>`;
                 return;
             }
 
@@ -473,6 +1066,12 @@
                         ${m.has_data ? '<span class="live-dot"></span>' + m.live_sellers : "--"}
                     </td>
                     <td class="sellers-count">${m.has_data ? m.total_sellers : "--"}</td>
+                    ${isLoggedIn ? `
+                    <td>
+                        <button class="btn-sell" onclick='openOrderModal(${JSON.stringify(m).replace(/'/g, "&#39;")})'>
+                            Sell
+                        </button>
+                    </td>` : ""}
                 </tr>
             `).join("");
         }
@@ -551,6 +1150,8 @@
             document.getElementById("refreshBtn").disabled = data.fetching;
         }
 
+        // ─── Data fetching ──────────────────────────────────────
+
         async function fetchMods() {
             try {
                 const resp = await fetch("/api/mods");
@@ -584,7 +1185,350 @@
             }
         }
 
-        // Event listeners
+        // ─── WFM Login / Logout ─────────────────────────────────
+
+        function updateLoginUI(loggedIn, user) {
+            isLoggedIn = loggedIn;
+            const area = document.getElementById("loginArea");
+            const sellHeader = document.getElementById("sellHeader");
+            const ordersSection = document.getElementById("myOrdersSection");
+
+            if (loggedIn && user) {
+                area.innerHTML = `
+                    <span class="user-badge">
+                        <span class="user-dot"></span>
+                        ${user.ingame_name}
+                    </span>
+                    <button class="btn-logout" onclick="doLogout()">Logout</button>
+                `;
+                sellHeader.style.display = "";
+                ordersSection.style.display = "";
+                refreshMyOrders();
+                if (ordersPollInterval) clearInterval(ordersPollInterval);
+                ordersPollInterval = setInterval(refreshMyOrders, 60000);  // every 1 min
+            } else {
+                if (ordersPollInterval) {
+                    clearInterval(ordersPollInterval);
+                    ordersPollInterval = null;
+                }
+                area.innerHTML = `
+                    <button class="btn-login" onclick="showLoginModal()">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                        Login
+                    </button>
+                `;
+                sellHeader.style.display = "none";
+                ordersSection.style.display = "none";
+            }
+
+            // Re-render table to show/hide sell buttons
+            filterAndSort();
+        }
+
+        async function checkLoginStatus() {
+            try {
+                const resp = await fetch("/api/wfm/status");
+                const data = await resp.json();
+                updateLoginUI(data.logged_in, data.user);
+            } catch (e) {
+                console.error("Failed to check login status:", e);
+            }
+        }
+
+        function showLoginModal() {
+            document.getElementById("loginError").classList.remove("visible");
+            document.getElementById("jwtInput").value = "";
+            document.getElementById("loginSubmitBtn").disabled = false;
+            document.getElementById("loginSubmitBtn").textContent = "Connect";
+            document.getElementById("loginModal").classList.add("active");
+            setTimeout(() => document.getElementById("jwtInput").focus(), 100);
+        }
+
+        function hideLoginModal() {
+            document.getElementById("loginModal").classList.remove("active");
+        }
+
+        async function submitLogin() {
+            const raw = document.getElementById("jwtInput").value.trim();
+            const errorEl = document.getElementById("loginError");
+            const btn = document.getElementById("loginSubmitBtn");
+            errorEl.classList.remove("visible");
+
+            if (!raw) {
+                errorEl.textContent = "Please paste your JWT cookie value";
+                errorEl.classList.add("visible");
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = "Connecting...";
+
+            try {
+                const resp = await fetch("/api/wfm/login", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ jwt: raw }),
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    hideLoginModal();
+                    updateLoginUI(true, data.user);
+                    showToast(`Connected as ${data.user.ingame_name}`, "success");
+                } else {
+                    errorEl.textContent = data.error || "Login failed";
+                    errorEl.classList.add("visible");
+                    btn.disabled = false;
+                    btn.textContent = "Connect";
+                }
+            } catch (e) {
+                errorEl.textContent = "Connection error. Please try again.";
+                errorEl.classList.add("visible");
+                btn.disabled = false;
+                btn.textContent = "Connect";
+            }
+        }
+
+        async function doLogout() {
+            try {
+                await fetch("/api/wfm/logout", { method: "POST" });
+                updateLoginUI(false, null);
+                showToast("Logged out from warframe.market", "success");
+            } catch (e) {
+                console.error("Logout failed:", e);
+            }
+        }
+
+        // ─── My Orders ──────────────────────────────────────────
+
+        async function refreshMyOrders() {
+            if (!isLoggedIn) return;
+
+            const grid = document.getElementById("myOrdersGrid");
+            grid.innerHTML = '<div class="my-orders-empty">Loading orders...</div>';
+
+            try {
+                const resp = await fetch("/api/wfm/orders");
+                const data = await resp.json();
+
+                if (!data.success || !data.orders || data.orders.length === 0) {
+                    grid.innerHTML = '<div class="my-orders-empty">No active orders</div>';
+                    return;
+                }
+
+                myOrdersCache = data.orders;
+                grid.innerHTML = data.orders.map(o => {
+                    const undercut = o.type === 'sell' && o.undercut;
+                    const canRaise = o.type === 'sell' && o.suggest_raise_to != null;
+                    return `
+                    <div class="order-card ${undercut ? 'undercut' : ''} ${canRaise ? 'can-raise' : ''}">
+                        <div class="order-info">
+                            <div class="order-mod-name">${o.market_url
+                                ? `<a href="${o.market_url}" target="_blank">${o.mod_name}</a>`
+                                : o.mod_name
+                            }</div>
+                            <div class="order-details">
+                                <span class="order-price">${o.platinum}p</span>
+                                <span>x${o.quantity}</span>
+                                <span class="order-type ${o.type}">${o.type}</span>
+                                ${o.visible ? '' : '<span style="color:var(--red)">hidden</span>'}
+                            </div>
+                            ${undercut ? `
+                            <div class="order-undercut-msg">
+                                <span>Lower offer exists (${o.market_min}p). Adjust your price to sell faster.</span>
+                            </div>` : ''}
+                            ${canRaise ? `
+                            <div class="order-raise-msg">
+                                <span>You're the lowest. Next seller at ${o.next_lowest}p — raise to ${o.suggest_raise_to}p to earn more?</span>
+                            </div>` : ''}
+                            ${o.syndicates && o.syndicates.length ? `
+                            <div class="syndicate-badges" style="margin-top: 5px">
+                                ${o.syndicates.map(s => syndicateBadge(s)).join("")}
+                            </div>` : ''}
+                        </div>
+                        <div style="display:flex; gap:6px; align-items:center">
+                            ${undercut || canRaise ? `<button class="btn-adjust-order" onclick="openOrderModalForAdjust('${o.id}')">Adjust</button>` : ''}
+                            <button class="btn-delete-order" onclick="deleteOrder('${o.id}', '${o.mod_name.replace(/'/g, "\\'")}')">Delete</button>
+                        </div>
+                    </div>
+                `;
+                }).join("");
+            } catch (e) {
+                grid.innerHTML = '<div class="my-orders-empty">Failed to load orders</div>';
+                console.error("Failed to fetch orders:", e);
+            }
+        }
+
+        async function deleteOrder(orderId, modName) {
+            if (!confirm(`Delete order for ${modName}?`)) return;
+
+            try {
+                const resp = await fetch(`/api/wfm/order/${orderId}`, { method: "DELETE" });
+                const data = await resp.json();
+
+                if (data.success) {
+                    showToast(`Deleted order for ${modName}`, "success");
+                    refreshMyOrders();
+                } else {
+                    showToast(data.error || "Failed to delete order", "error");
+                }
+            } catch (e) {
+                showToast("Connection error", "error");
+            }
+        }
+
+        // ─── Order placement ────────────────────────────────────
+
+        function openOrderModal(mod) {
+            currentOrderId = null;
+            currentOrderMod = mod;
+            document.getElementById("orderModalTitle").textContent = "Place Sell Order";
+            document.getElementById("orderModName").textContent = mod.name;
+            document.getElementById("orderWarframe").textContent = mod.warframe;
+            document.getElementById("orderMedianHint").textContent = mod.has_data ? mod.median_price + "p" : "--";
+            document.getElementById("orderPlatinum").value = mod.has_data ? mod.median_price : "";
+            document.getElementById("orderQuantity").value = 1;
+            document.getElementById("orderError").classList.remove("visible");
+            document.getElementById("orderSubmitBtn").disabled = false;
+            document.getElementById("orderSubmitBtn").textContent = "Place Order";
+            document.getElementById("orderModal").classList.add("active");
+            setTimeout(() => document.getElementById("orderPlatinum").focus(), 100);
+        }
+
+        function openOrderModalForAdjust(orderId) {
+            const order = myOrdersCache.find(o => o.id === orderId);
+            if (!order || !order.slug) return;
+            const mod = allMods.find(m => m.slug === order.slug);
+            if (!mod) {
+                showToast("Mod not found in list. Refresh the page.", "error");
+                return;
+            }
+            currentOrderId = orderId;
+            currentOrderMod = mod;
+            const suggested = order.suggest_raise_to != null
+                ? order.suggest_raise_to
+                : (order.market_min != null ? Math.max(1, order.market_min - 1) : (mod.min_price || mod.median_price || ""));
+            const hintText = order.suggest_raise_to != null
+                ? "Next lowest: " + order.next_lowest + "p"
+                : (mod.has_data ? "Lowest: " + order.market_min + "p" : "--");
+            document.getElementById("orderModalTitle").textContent = "Adjust your sell order";
+            document.getElementById("orderModName").textContent = mod.name;
+            document.getElementById("orderWarframe").textContent = mod.warframe;
+            document.getElementById("orderMedianHint").textContent = hintText;
+            document.getElementById("orderPlatinum").value = suggested;
+            document.getElementById("orderQuantity").value = order.quantity || 1;
+            document.getElementById("orderError").classList.remove("visible");
+            document.getElementById("orderSubmitBtn").disabled = false;
+            document.getElementById("orderSubmitBtn").textContent = "Update order";
+            document.getElementById("orderModal").classList.add("active");
+            setTimeout(() => document.getElementById("orderPlatinum").focus(), 100);
+        }
+
+        function hideOrderModal() {
+            document.getElementById("orderModal").classList.remove("active");
+            currentOrderMod = null;
+            currentOrderId = null;
+        }
+
+        async function submitOrder() {
+            if (!currentOrderMod) return;
+
+            const platinum = parseInt(document.getElementById("orderPlatinum").value);
+            const quantity = parseInt(document.getElementById("orderQuantity").value) || 1;
+            const errorEl = document.getElementById("orderError");
+            const submitBtn = document.getElementById("orderSubmitBtn");
+
+            if (!platinum || platinum < 1) {
+                errorEl.textContent = "Please enter a valid price.";
+                errorEl.classList.add("visible");
+                return;
+            }
+
+            errorEl.classList.remove("visible");
+            submitBtn.disabled = true;
+            const isAdjust = !!currentOrderId;
+            submitBtn.innerHTML = isAdjust
+                ? '<span class="spinner"></span> Updating...'
+                : '<span class="spinner"></span> Placing order...';
+
+            try {
+                if (isAdjust) {
+                    const delResp = await fetch(`/api/wfm/order/${currentOrderId}`, { method: "DELETE" });
+                    const delData = await delResp.json();
+                    if (!delData.success) {
+                        errorEl.textContent = delData.error || "Failed to remove old order.";
+                        errorEl.classList.add("visible");
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = "Update order";
+                        return;
+                    }
+                }
+
+                const resp = await fetch("/api/wfm/order", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        slug: currentOrderMod.slug,
+                        platinum: platinum,
+                        quantity: quantity,
+                        type: "sell",
+                        rank: 0,
+                        visible: true,
+                    }),
+                });
+                const data = await resp.json();
+
+                if (data.success) {
+                    const modName = currentOrderMod.name;
+                    hideOrderModal();
+                    showToast(
+                        isAdjust
+                            ? `Order updated: ${modName} at ${platinum}p x${quantity}`
+                            : `Sell order placed: ${modName} for ${platinum}p x${quantity}`,
+                        "success"
+                    );
+                    await new Promise(r => setTimeout(r, 800));
+                    await refreshMyOrders();
+                } else {
+                    errorEl.textContent = data.error || "Failed to place order.";
+                    errorEl.classList.add("visible");
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = isAdjust ? "Update order" : "Place Order";
+                }
+            } catch (e) {
+                errorEl.textContent = "Connection error. Please try again.";
+                errorEl.classList.add("visible");
+                submitBtn.disabled = false;
+                submitBtn.textContent = isAdjust ? "Update order" : "Place Order";
+            }
+        }
+
+        // ─── Modal keyboard handlers ────────────────────────────
+
+        document.getElementById("loginModal").addEventListener("click", (e) => {
+            if (e.target === e.currentTarget) hideLoginModal();
+        });
+
+        document.getElementById("orderModal").addEventListener("click", (e) => {
+            if (e.target === e.currentTarget) hideOrderModal();
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") {
+                hideLoginModal();
+                hideOrderModal();
+            }
+            if (e.key === "Enter") {
+                if (document.getElementById("loginModal").classList.contains("active")) {
+                    submitLogin();
+                } else if (document.getElementById("orderModal").classList.contains("active")) {
+                    submitOrder();
+                }
+            }
+        });
+
+        // ─── Event listeners ────────────────────────────────────
+
         document.getElementById("searchBox").addEventListener("input", filterAndSort);
         document.getElementById("sortSelect").addEventListener("change", filterAndSort);
 
@@ -619,7 +1563,9 @@
             filterAndSort();
         });
 
-        // Initial load + auto-refresh
+        // ─── Initial load ───────────────────────────────────────
+
+        checkLoginStatus();   // Restore login state if session survived restart
         fetchMods();
         setInterval(fetchMods, 30000); // Poll every 30s for updates
     </script>
