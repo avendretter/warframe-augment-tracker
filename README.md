@@ -52,7 +52,9 @@ A self-hosted web tool that helps Warframe players find the most profitable augm
 │   └── templates/
 │       ├── index.html        # Main single-page frontend (vanilla JS)
 │       └── debug.html        # WebSocket and API diagnostics
-├── deploy/                   # Proxmox LXC build, setup, and deployment guide
+├── ct/                       # Guided Proxmox host setup
+├── install/                  # Installation inside a new container
+├── deploy/                   # LXC service, updater, and deployment guide
 ├── wsgi.py                   # Entry point (dev server + gunicorn)
 ├── requirements.txt
 ├── Dockerfile
@@ -99,6 +101,20 @@ make docker
 
 The app will be available at **http://localhost:5050**. Price data is persisted in a `./data/` volume.
 
+### Option 3: Proxmox LXC
+
+On an amd64 Proxmox host, run as root with curl, git and internet access:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/avendretter/warframe-augment-tracker/main/ct/install.sh)"
+```
+
+The guided setup is inspired by [Community Scripts for Proxmox VE](https://github.com/community-scripts/ProxmoxVE). It is maintained in this repository and creates an unprivileged Debian 12 container with a native systemd service. It prompts for storage, networking, and resources. The
+service listens on the container's loopback interface by default; use an SSH
+tunnel or an authenticated HTTPS reverse proxy to access it. The
+[Proxmox deployment guide](deploy/proxmox-lxc.md) covers prerequisites,
+access, the optional tracker password, in-place updates, and backups.
+
 ## warframe.market Login & Order Management
 
 > **⚠️ DISCLAIMER — USE AT YOUR OWN RISK.** This is an unofficial, community-built integration with warframe.market. It can create, delete, and change the visibility of sell orders on your account. The project is provided without guarantees; verify every price and order on warframe.market yourself. The maintainers are not responsible for unexpected listings, stale prices, or resulting loss of items or Platinum.
@@ -114,7 +130,7 @@ After connecting, the tracker can show your active orders, create new augment se
 
 ### Security and session storage
 
-- This project is designed for a single trusted user and has **no separate login or access control for the tracker itself**. Anyone who can reach the app can call its order-management API routes. Do not expose port `5050` directly to the public internet. Restrict access to a trusted machine/network, or put the app behind your own authenticated HTTPS access layer for remote use.
+- This project is designed for a single trusted user. Set `TRACKER_PASSWORD` to enable optional HTTP Basic authentication for the tracker (use any username). Basic authentication requires HTTPS or an SSH tunnel to protect credentials in transit. Anyone with access to the tracker can call its order-management API routes. Do not expose port `5050` directly to the public internet. Restrict access to a trusted machine/network, or put the app behind your own authenticated HTTPS access layer for remote use.
 - The JWT is sent to the tracker when you connect and is stored **unencrypted in the SQLite database** (`DB_PATH`, `./data/augment_prices.db` by default). It is restored after app restarts. Protect the database, backups, and host account as you would an account credential.
 - **Logout** removes the token from this tracker's memory and database. It does not revoke or sign out the session on warframe.market itself. If you think the token was exposed, use warframe.market's account/session controls to invalidate that session, if available.
 - Never paste the JWT into an issue, pull request, chat, or log, and never commit the SQLite database or its backups.
@@ -127,6 +143,7 @@ All configuration is via environment variables (see `tracker/config.py`):
 
 | Variable / Constant | Default | Description |
 |---|---|---|
+| `TRACKER_PASSWORD` (env) | unset | Optional tracker HTTP Basic authentication password |
 | `DB_PATH` (env) | `./data/augment_prices.db` | Path to the SQLite database file (deployment configurations may override this) |
 | `CACHE_TTL` (env) | `300` (5 min) | Seconds before cached prices are considered stale |
 | `RATE_LIMIT_DELAY` (env) | `0.35` | Delay between warframe.market API requests (seconds) |
