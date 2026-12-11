@@ -23,7 +23,7 @@ Output: **`deploy/output/wf-augment-tracker-rootfs.tar.zst`** (first run can tak
 Put the file in the template cache so it appears in the template list.
 
 - **UI:** Datacenter → Storage → your storage (e.g. `local`) → **Content** → **Upload** (if available) → select the `.tar.zst` file.
-- **Or from your Mac:**  
+- **Or from your Mac:**
   `scp deploy/output/wf-augment-tracker-rootfs.tar.zst root@YOUR_PROXMOX_IP:/var/lib/vz/template/cache/`
 
 ### 3. Create the container (Proxmox UI)
