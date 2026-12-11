@@ -223,7 +223,7 @@ AUGMENT_MODS = {
     # ── Inaros  (AH / PS) ──────────────────────────────────────────────
     "Desiccation's Curse":    _mod("Inaros", "desiccations_curse"),
     "Elemental Sandstorm":    _mod("Inaros", "elemental_sandstorm"),
-    "Negation Swarm":         _mod("Inaros", "negation_swarm"),   # wiki: Negation Armor (slug 404)
+    "Negation Armor":         _mod("Inaros", "negation_swarm"),   # market slug retains the former name
 
     # ── Ivara  (CS / PS) ───────────────────────────────────────────────
     "Empowered Quiver":       _mod("Ivara", "empowered_quiver"),
