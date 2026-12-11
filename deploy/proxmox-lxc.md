@@ -76,21 +76,22 @@ Open `http://127.0.0.1:5050` locally. For remote access, an
 authenticated HTTPS reverse proxy can run inside the CT and forward to
 `127.0.0.1:5050`; secure its public endpoint and credentials separately.
 
-The application optionally supports HTTP Basic authentication. Set a strong
-password without printing it on the command line, using a root-only environment
-file inside the CT:
+Tracker login is optional and disabled by default. To enable it, create a
+root-only environment file inside the CT and generate a private secret:
 
 ```bash
-install -m 600 /dev/null /etc/wf-augment-tracker.env
-editor /etc/wf-augment-tracker.env
-# Add: TRACKER_PASSWORD=your-strong-password
+umask 077
+printf 'TRACKER_ACCESS_SECRET=%s\n' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" > /etc/wf-augment-tracker.env
+chmod 600 /etc/wf-augment-tracker.env
 systemctl restart wf-augment-tracker
 ```
 
-Use any username and the configured password when prompted. Use systemd
-EnvironmentFile quoting for passwords with spaces or special characters. Basic
-authentication needs the SSH tunnel or HTTPS for transport security; it does not
-replace an authenticated proxy. Do not expose port 5050 directly to the internet.
+Read the file privately to sign in. For an SSH tunnel to local HTTP, add
+`TRACKER_COOKIE_SECURE=false` to that file and restart; leave the default secure
+cookie enabled for HTTPS. Replace the secret and restart to invalidate sessions,
+or remove it and restart to disable tracker login. Apply rate limiting at the
+authenticated HTTPS proxy; the application does not throttle login attempts.
+Never expose port 5050 directly to the internet.
 
 ## Updates and existing installations
 
@@ -137,7 +138,7 @@ pct exec CTID -- ss -ltn
 
 Check CT DNS, internet access, storage and template availability if creation
 fails. If the service fails, check logs and the environment file's syntax and
-permissions. A 401 means a password is configured; verify the password and
+permissions. If tracker login fails, verify the secret and cookie settings and
 restart after changes. For a proxy or tunnel failure, verify it reaches the CT's
 loopback listener. A failed update can leave source or dependencies partially
 updated; inspect and retry after correcting the cause.

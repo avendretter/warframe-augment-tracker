@@ -54,4 +54,4 @@ systemctl restart wf-augment-tracker
 
 echo "=== Done ==="
 systemctl status --no-pager wf-augment-tracker
-echo "App is listening on port 5050. Use 'systemctl status wf-augment-tracker' to check logs."
+echo "Tracker is listening on 127.0.0.1:5050. See deploy/proxmox-lxc.md to configure optional access protection. Use 'systemctl status wf-augment-tracker' to check logs."

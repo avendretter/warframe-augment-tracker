@@ -46,6 +46,8 @@ _ws_client_started = False
 
 @bp.before_app_request
 def _trigger_initial_fetch():
+    if request.endpoint == "static":
+        return
     global _initial_fetch_started, _augment_prewarm_started, _user_order_refresh_loop_started, _top10_refresh_loop_started, _ws_client_started
     if not _initial_fetch_started:
         _initial_fetch_started = True
