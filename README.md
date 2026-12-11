@@ -83,6 +83,11 @@ source venv/bin/activate   # Linux/macOS
 make install
 # or: pip install -r requirements.txt
 
+# Configure a new secret; keep it private
+export TRACKER_ACCESS_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+# Only for local HTTP; HTTPS requires the default true setting
+export TRACKER_COOKIE_SECURE=false
+
 # Run
 make run
 # or: python wsgi.py
@@ -93,6 +98,9 @@ Open **http://localhost:5050** in your browser.
 ### Option 2: Docker
 
 ```bash
+export TRACKER_ACCESS_SECRET="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+# Only for local HTTP
+export TRACKER_COOKIE_SECURE=false
 make docker
 # or: docker compose up -d --build
 ```
@@ -114,7 +122,9 @@ After connecting, the tracker can show your active orders, create new augment se
 
 ### Security and session storage
 
-- This project is designed for a single trusted user and has **no separate login or access control for the tracker itself**. Anyone who can reach the app can call its order-management API routes. Do not expose port `5050` directly to the public internet. Restrict access to a trusted machine/network, or put the app behind your own authenticated HTTPS access layer for remote use.
+- The tracker requires a separate access secret before any tracker pages or APIs can be used. Use a randomly generated secret of at least 32 characters and keep it private. Login sessions expire after 12 hours or a service restart. The app uses one Gunicorn worker; multiple workers do not share sessions.
+- The service and Docker publish only on loopback. For remote use, provide HTTPS through a reverse proxy or use an SSH tunnel. Keep `TRACKER_COOKIE_SECURE=true` for HTTPS. Set it to `false` only for local HTTP access, including an SSH tunnel to localhost. Do not expose HTTP to a network: it transmits credentials in clear text. Restrict proxy access and apply rate limiting there; the application does not throttle login attempts.
+- To recover access, replace `TRACKER_ACCESS_SECRET` in the deployment configuration and restart the service. This invalidates all tracker sessions; it does not change the warframe.market connection. Docker users must recreate the container with the new environment value. Never commit secrets or place them in shared shell history.
 - The JWT is sent to the tracker when you connect and is stored **unencrypted in the SQLite database** (`DB_PATH`, `./data/augment_prices.db` by default). It is restored after app restarts. Protect the database, backups, and host account as you would an account credential.
 - **Logout** removes the token from this tracker's memory and database. It does not revoke or sign out the session on warframe.market itself. If you think the token was exposed, use warframe.market's account/session controls to invalidate that session, if available.
 - Never paste the JWT into an issue, pull request, chat, or log, and never commit the SQLite database or its backups.
@@ -127,6 +137,8 @@ All configuration is via environment variables (see `tracker/config.py`):
 
 | Variable / Constant | Default | Description |
 |---|---|---|
+| `TRACKER_ACCESS_SECRET` | Required | Private tracker login secret, 32–1024 bytes; startup fails if absent or invalid |
+| `TRACKER_COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
 | `DB_PATH` (env) | `./data/augment_prices.db` | Path to the SQLite database file (deployment configurations may override this) |
 | `CACHE_TTL` (env) | `300` (5 min) | Seconds before cached prices are considered stale |
 | `RATE_LIMIT_DELAY` (env) | `0.35` | Delay between warframe.market API requests (seconds) |

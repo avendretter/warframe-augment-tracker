@@ -17,6 +17,10 @@ def create_app() -> Flask:
     """Create and configure the Flask application."""
     app = Flask(__name__)
 
+    from tracker.access import configure_access, install_access
+    configure_access(app)
+    install_access(app)
+
     # Database
     init_db()
     seed_mods()

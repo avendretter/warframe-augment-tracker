@@ -33,7 +33,7 @@ Put the file in the template cache so it appears in the template list.
 - Set CPU/RAM/disk (e.g. 1 core, 512 MiB, 4 GB), network (e.g. `vmbr0`, DHCP).
 - Finish and **Start** the container.
 
-Open **http://&lt;container-IP&gt;:5050** (IP is on the CT summary).
+Configure the access secret inside the container before starting the service, as described below. The service listens only on loopback.
 
 ---
 
@@ -45,6 +45,23 @@ Open **http://&lt;container-IP&gt;:5050** (IP is on the CT summary).
 - **Data** in `/var/lib/wf-augment-tracker` (SQLite)
 
 ---
+
+## Configure access and migrate an existing installation
+
+This update requires an access secret and a new systemd unit. Existing installations must install the updated unit and create the environment file before restarting. Inside the CT, as root:
+
+```bash
+umask 077
+printf 'TRACKER_ACCESS_SECRET=%s\n' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" > /etc/wf-augment-tracker.env
+chmod 600 /etc/wf-augment-tracker.env
+cp /opt/wf-augment-tracker/deploy/wf-augment-tracker.service /etc/systemd/system/
+systemctl daemon-reload
+systemctl restart wf-augment-tracker
+```
+
+Run the first two commands only when creating or deliberately rotating the secret. The setup script creates this file if absent; an image-based installation needs the commands above after the CT is created. Read the file privately to sign in. To recover access, replace the secret with a new randomly generated value and restart; all tracker sessions expire. Back up the environment file separately from the database if you need to preserve the same secret across container replacement.
+
+The CT no longer accepts direct LAN connections on port 5050. For local access, SSH tunnel from your computer: `ssh -L 5050:127.0.0.1:5050 root@<CT-IP>`. For this HTTP tunnel only, add `TRACKER_COOKIE_SECURE=false` to the root-only environment file and restart, then open `http://localhost:5050`. For remote browser access use an HTTPS reverse proxy that can reach the CT's loopback interface (or a tunnel to it), keep the default secure cookie, and apply login rate limiting at the proxy. Do not expose the backend directly. The tracker secret protects the app in addition to the separate warframe.market login.
 
 ## Updating an existing container
 
@@ -162,7 +179,7 @@ git clone https://github.com/avendretter/warframe-augment-tracker.git /root/warf
 cd /root/warframe-augment-tracker/deploy && chmod +x setup-lxc.sh && ./setup-lxc.sh /root/warframe-augment-tracker
 ```
 
-3. Open **http://&lt;container-IP&gt;:5050**.
+3. Follow the access instructions below.
 
 Useful commands (from Proxmox host or container console):
 

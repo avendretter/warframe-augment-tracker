@@ -21,5 +21,5 @@ DB_PATH = Path(
 
 # ─── Server ─────────────────────────────────────────────────────────────
 
-HOST = os.environ.get("HOST", "0.0.0.0")
+HOST = os.environ.get("HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", 5050))
