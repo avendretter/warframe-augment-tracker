@@ -3,9 +3,11 @@ services:
     build: .
     container_name: wf-augment-tracker
     ports:
-      - "5050:5050"
+      - "127.0.0.1:5050:5050"
     restart: unless-stopped
     environment:
+      - TRACKER_ACCESS_SECRET=${TRACKER_ACCESS_SECRET:-}
+      - TRACKER_COOKIE_SECURE=${TRACKER_COOKIE_SECURE:-true}
       - PYTHONUNBUFFERED=1
       - DB_PATH=/app/data/augment_prices.db
     volumes:

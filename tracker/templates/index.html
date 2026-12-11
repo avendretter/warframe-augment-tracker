@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="csrf-token" content="{{ tracker_csrf }}">
+    <script>
+    const originalFetch = window.fetch;
+    window.fetch = (url, options = {}) => {
+        const method = (options.method || "GET").toUpperCase();
+        if (!["GET", "HEAD", "OPTIONS"].includes(method) && new URL(url, location.href).origin === location.origin) {
+            options.headers = new Headers(options.headers || {});
+            options.headers.set("X-CSRF-Token", document.querySelector('meta[name="csrf-token"]').content);
+        }
+        return originalFetch(url, options);
+    };
+    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Warframe Augment Mod Profit Tracker</title>
