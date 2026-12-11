@@ -1,190 +1,156 @@
-# Deploying to Proxmox LXC (native, no Docker)
+# Deploying to a Proxmox LXC
 
-The app runs natively in the LXC: Python 3, a virtualenv, and a systemd service.
+The native deployment uses Gunicorn and systemd, with application files in
+`/opt/wf-augment-tracker`, user `wf-tracker`, and SQLite data in
+`/var/lib/wf-augment-tracker`. Docker is not needed inside the container.
 
----
+## Guided creation from the Proxmox host
 
-## Build an LXC image and upload to Proxmox
+Run as root on a Proxmox VE host with `pct`, `pveam`, `pvesm`, `pvesh`, git,
+curl, and internet access. This path targets an amd64 host and a Debian 12 standard
+LXC template. Configure template storage for container templates and disk
+storage for container root directories. The bridge must exist; DHCP or a static
+IPv4 address and gateway must provide the CT with DNS and internet access.
+Ensure the selected CT ID, IP address and resources are available. The host
+needs space for the template and CT disk. The script creates an unprivileged
+CT with nesting disabled and starts it automatically on host boot.
 
-### 1. Build the image (on your Mac)
-
-Requires Docker (only for the build):
+Run the published installer in an interactive Proxmox shell:
 
 ```bash
-cd /path/to/warframe-augment-tracker
-chmod +x deploy/build-lxc-image.sh
-./deploy/build-lxc-image.sh
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/avendretter/warframe-augment-tracker/main/ct/install.sh)"
 ```
 
-Output: **`deploy/output/wf-augment-tracker-rootfs.tar.zst`** (first run can take several minutes).
+This downloads the bootstrap script from `main`, clones the same branch into a
+temporary directory, and starts the guided installer. It installs the commit
+that was cloned. To select a different published branch, prefix the command
+with `WF_TRACKER_BRANCH=branch-name`. The bootstrap URL remains on `main`.
 
-### 2. Upload to Proxmox
+The scripts are maintained in this repository and are inspired by
+[Community Scripts for Proxmox VE](https://github.com/community-scripts/ProxmoxVE),
+reviewed at commit [`d3e475ea0a7625210667b6c3d17bf00e51b06f4b`](https://github.com/community-scripts/ProxmoxVE/tree/d3e475ea0a7625210667b6c3d17bf00e51b06f4b).
+Like that project, this setup separates host container creation from
+installation inside the container. The community scripts currently use a
+shared core engine and default to Debian 13 for Docker; this project's
+independent installer calls Proxmox commands directly and targets Debian 12.
+It is not a published Community Script and does not receive automatic changes
+from the shared engine. Update this project with `deploy/update-lxc.sh` inside
+the container. A weekly GitHub Actions workflow compares the
+reviewed upstream Docker host and install scripts and the shared core build
+function against pinned revisions. It opens one tracking issue if any change;
+maintainers must review the changes and update the pins in
+`.github/scripts/check-proxmox-upstream.py` and the review reference here. The
+workflow also supports manual runs and does not apply upstream changes.
+The script selects the newest available Debian 12 amd64 standard template
+from `pveam`; packages come from its configured Debian repositories and Python
+packages from PyPI. For a reproducible application revision instead of the latest branch commit,
+check out a branch at the desired published commit, then run:
 
-Put the file in the template cache so it appears in the template list.
+```bash
+git clone https://github.com/avendretter/warframe-augment-tracker.git
+cd warframe-augment-tracker
+git checkout main
+# Optional: git reset --hard <published-commit-on-main>
+./ct/wf-augment-tracker.sh
+```
 
-- **UI:** Datacenter → Storage → your storage (e.g. `local`) → **Content** → **Upload** (if available) → select the `.tar.zst` file.
-- **Or from your Mac:**
-  `scp deploy/output/wf-augment-tracker-rootfs.tar.zst root@YOUR_PROXMOX_IP:/var/lib/vz/template/cache/`
+The checkout's HTTPS origin, branch and exact commit are installed in the CT;
+the commit must be reachable from that origin. Defaults are 1 core, 512 MiB
+RAM, 4 GiB disk, `vmbr0`, DHCP, template storage `local`, and disk storage
+`local-lvm`. The prompts let you change them. The script does not set a root
+password or install an SSH server. Use the Proxmox console or `pct enter CTID`
+to administer the CT. On failure it leaves the CT for inspection; remove a
+failed CT manually only after reviewing its contents. It does not replace an
+existing CT.
 
-### 3. Create the container (Proxmox UI)
+## Access and optional password
 
-- **Create CT** → Hostname, root password.
-- **Template:** Select **wf-augment-tracker-rootfs** (same storage as upload).
-- Set CPU/RAM/disk (e.g. 1 core, 512 MiB, 4 GB), network (e.g. `vmbr0`, DHCP).
-- Finish and **Start** the container.
+New installs listen on `127.0.0.1:5050` inside the CT. From your computer, use
+an SSH tunnel after installing and configuring an SSH server in the CT:
 
-The service listens only on loopback. Tracker login is optional; configure it as described below if needed.
+```bash
+ssh -L 5050:127.0.0.1:5050 user@CT_IP
+```
 
----
+Open `http://127.0.0.1:5050` locally. For remote access, an
+authenticated HTTPS reverse proxy can run inside the CT and forward to
+`127.0.0.1:5050`; secure its public endpoint and credentials separately.
 
-## What runs inside the LXC
-
-- **Python 3** + venv in `/opt/wf-augment-tracker`
-- **Gunicorn** on port 5050
-- **systemd** unit `wf-augment-tracker.service` (starts on boot)
-- **Data** in `/var/lib/wf-augment-tracker` (SQLite)
-
----
-
-## Configure access and migrate an existing installation
-
-Tracker login is disabled by default. Anyone who can reach the app can use its account APIs, so keep the backend on loopback and use an authenticated proxy or SSH tunnel for access. To enable a separate tracker login, generate a secret and install the updated unit inside the CT as root:
+Tracker login is optional and disabled by default. To enable it, create a
+root-only environment file inside the CT and generate a private secret:
 
 ```bash
 umask 077
 printf 'TRACKER_ACCESS_SECRET=%s\n' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" > /etc/wf-augment-tracker.env
 chmod 600 /etc/wf-augment-tracker.env
-cp /opt/wf-augment-tracker/deploy/wf-augment-tracker.service /etc/systemd/system/
-systemctl daemon-reload
 systemctl restart wf-augment-tracker
 ```
 
-Read the file privately to sign in. To recover access, replace the secret and restart. To disable login, remove the secret from the file or remove the file, then restart. Existing installations must install the updated unit and reload systemd even when login is disabled. Preserve the environment file separately when replacing the container if you want to keep its secret.
+Read the file privately to sign in. For an SSH tunnel to local HTTP, add
+`TRACKER_COOKIE_SECURE=false` to that file and restart; leave the default secure
+cookie enabled for HTTPS. Replace the secret and restart to invalidate sessions,
+or remove it and restart to disable tracker login. Apply rate limiting at the
+authenticated HTTPS proxy; the application does not throttle login attempts.
+Never expose port 5050 directly to the internet.
 
-The CT no longer accepts direct LAN connections on port 5050. For local access, SSH tunnel from your computer: `ssh -L 5050:127.0.0.1:5050 root@<CT-IP>`. For this HTTP tunnel, set `TRACKER_COOKIE_SECURE=false` in the root-only environment file and restart, then open `http://localhost:5050`. For remote browser access use an authenticated HTTPS reverse proxy that can reach the CT's loopback interface (or a tunnel to it), keep the default secure cookie, and apply login rate limiting at the proxy. Do not expose the backend directly. The optional tracker secret is separate from the warframe.market login.
+## Updates and existing installations
 
-## Updating an existing container
-
-Two approaches depending on how you want to update.
-
----
-
-### Option A — image swap (rebuild rootfs, replace CT)
-
-Use this path when you need to replace the container from a newly built rootfs image. The container filesystem is replaced, so back up the application data first.
-
-**1. Build a new image on your Mac:**
+For a git-based guided install, inside the CT as root:
 
 ```bash
-./deploy/build-lxc-image.sh
-# Output: deploy/output/wf-augment-tracker-rootfs.tar.zst
+/opt/wf-augment-tracker/deploy/update-lxc.sh
 ```
 
-**2. Upload to Proxmox:**
+This fast-forwards the current branch, installs Python requirements and
+restarts the service. It refuses tracked local changes and leaves the systemd
+unit, `/etc/wf-augment-tracker.env`, and data directory untouched. If an update
+fails, inspect the error and fix it before retrying. Review unit changes in the
+repository and apply them deliberately: the update does not overwrite local
+service configuration. Existing installations whose unit binds `0.0.0.0` keep
+that setting until the administrator changes it. To adopt loopback and the
+environment file, review and install the new unit, run `systemctl daemon-reload`
+and restart. Preserve any local unit changes or use systemd overrides.
+
+For older local-copy installations without `.git`, sync source from the Mac as
+described in [AGENTS.md](../AGENTS.md), install dependencies and restart. Do
+not overwrite the data directory or configuration. Alternatively, install in a
+fresh empty Debian/Ubuntu CT using a checked-out copy:
 
 ```bash
-scp deploy/output/wf-augment-tracker-rootfs.tar.zst \
-  root@<PROXMOX-IP>:/var/lib/vz/template/cache/
-```
-
-**3. On the Proxmox host — backup DB, restore image, recover DB:**
-
-```bash
-VMID=<your-CT-id>   # e.g. 100
-
-# Backup DB out of the running container
-pct exec $VMID -- tar -czf /tmp/db-backup.tar.gz /var/lib/wf-augment-tracker/
-pct pull $VMID /tmp/db-backup.tar.gz /tmp/db-backup.tar.gz
-
-# Check storage name (value before the colon in the rootfs line)
-pct config $VMID | grep rootfs
-# e.g. "rootfs: local-lvm:vm-110-disk-0,size=8G" → storage is "local-lvm"
-
-# Also save the full config so you can recreate it identically
-pct config $VMID
-
-# Stop and destroy the old container
-pct stop $VMID
-pct destroy $VMID
-
-# Create fresh container from the new image
-# Adapt --net0, --memory, --cores etc. to match your saved config above
-pct create $VMID /var/lib/vz/template/cache/wf-augment-tracker-rootfs.tar.zst \
-  --storage local-lvm \
-  --hostname wf-augment-tracker \
-  --memory 128 \
-  --cores 1 \
-  --net0 "name=eth0,bridge=vmbr0,firewall=1,ip=dhcp,type=veth" \
-  --unprivileged 1 \
-  --features nesting=1 \
-  --swap 64
-
-# Restore DB into the fresh container and start it
-pct start $VMID
-pct push $VMID /tmp/db-backup.tar.gz /tmp/db-backup.tar.gz
-pct exec $VMID -- tar -xzf /tmp/db-backup.tar.gz -C /
-pct exec $VMID -- systemctl restart wf-augment-tracker
-pct exec $VMID -- systemctl status --no-pager wf-augment-tracker
-```
-
-> **Note:** `pct restore` expects a vzdump backup (with embedded CT config). The rootfs tarball produced by `build-lxc-image.sh` is a plain OS template — use `pct create` instead. Save your CT config (`pct config $VMID`) before destroying so you can recreate it with identical network/CPU/RAM settings.
-
----
-
-### Option B — in-place update (git pull or rsync, no rebuild)
-
-Use this for quick updates when you don't want to rebuild the full image.
-
-**If the CT was installed from git:**
-
-```bash
-# Inside the CT (Proxmox console or SSH)
-cd /opt/wf-augment-tracker
-git pull
-
-# Only if requirements.txt changed:
-sudo -u wf-tracker venv/bin/pip install --no-cache-dir -r requirements.txt
-
-systemctl restart wf-augment-tracker
-```
-
-**If the CT was installed from rsync (no git inside):**
-
-Run from your Mac:
-
-```bash
-rsync -avz --exclude=.git --exclude=venv --exclude=__pycache__ --exclude="*.pyc" \
-  /path/to/warframe-augment-tracker/ \
-  root@<CT-IP>:/opt/wf-augment-tracker/
-
-# Then inside the CT:
-chown -R wf-tracker:wf-tracker /opt/wf-augment-tracker
-sudo -u wf-tracker /opt/wf-augment-tracker/venv/bin/pip install \
-  --no-cache-dir -r /opt/wf-augment-tracker/requirements.txt
-systemctl restart wf-augment-tracker
-```
-
----
-
-## Alternative: install into an existing Debian/Ubuntu CT
-
-If you already have an empty LXC (e.g. from a standard Debian template), you can install the app from inside the container:
-
-1. Open the CT’s **Console** in Proxmox.
-2. Run:
-
-```bash
-apt-get update && apt-get install -y git
 git clone https://github.com/avendretter/warframe-augment-tracker.git /root/warframe-augment-tracker
-cd /root/warframe-augment-tracker/deploy && chmod +x setup-lxc.sh && ./setup-lxc.sh /root/warframe-augment-tracker
+/root/warframe-augment-tracker/install/wf-augment-tracker-install.sh
 ```
 
-3. Follow the access instructions below.
+The older `deploy/setup-lxc.sh` and `deploy/build-lxc-image.sh` remain
+alternative local-copy and image-building paths. The latter requires Docker on
+the build machine. Its output is a rootfs template for `pct create`, not a
+vzdump backup for `pct restore`. These paths are not in-place updates; do not
+run the old setup script over an existing installation.
 
-Useful commands (from Proxmox host or container console):
+## Troubleshooting and recovery
 
 ```bash
-systemctl status wf-augment-tracker
-journalctl -u wf-augment-tracker -f
-systemctl restart wf-augment-tracker
+pct status CTID
+pct exec CTID -- systemctl status --no-pager wf-augment-tracker
+pct exec CTID -- journalctl -u wf-augment-tracker -n 100 --no-pager
+pct exec CTID -- ss -ltn
 ```
+
+Check CT DNS, internet access, storage and template availability if creation
+fails. If the service fails, check logs and the environment file's syntax and
+permissions. If tracker login fails, verify the secret and cookie settings and
+restart after changes. For a proxy or tunnel failure, verify it reaches the CT's
+loopback listener. A failed update can leave source or dependencies partially
+updated; inspect and retry after correcting the cause.
+
+Before replacement or recovery, stop the service for a consistent SQLite copy,
+then back up `/var/lib/wf-augment-tracker`, `/etc/wf-augment-tracker.env` if
+present, and any local systemd overrides to secure storage. Save `pct config
+CTID` and use a Proxmox vzdump backup for full-CT recovery. Restore data and
+configuration into the new CT with appropriate ownership (`wf-tracker` for the
+data directory, root-only permissions for secrets), then restart and verify the
+service. A rootfs image is not a vzdump backup: recreate it with `pct create`,
+not `pct restore`.
+
+The host creation and recovery flow requires validation on a real Proxmox test
+host; shell-level checks cannot demonstrate CT creation or network access.

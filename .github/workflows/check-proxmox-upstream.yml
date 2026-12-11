@@ -1,0 +1,24 @@
+name: Check Proxmox community scripts
+
+on:
+  schedule:
+    - cron: '23 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: check-proxmox-community-scripts
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check reviewed upstream scripts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/check-proxmox-upstream.py

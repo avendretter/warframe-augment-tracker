@@ -52,7 +52,9 @@ A self-hosted web tool that helps Warframe players find the most profitable augm
 │   └── templates/
 │       ├── index.html        # Main single-page frontend (vanilla JS)
 │       └── debug.html        # WebSocket and API diagnostics
-├── deploy/                   # Proxmox LXC build, setup, and deployment guide
+├── ct/                       # Guided Proxmox host setup
+├── install/                  # Installation inside a new container
+├── deploy/                   # LXC service, updater, and deployment guide
 ├── wsgi.py                   # Entry point (dev server + gunicorn)
 ├── requirements.txt
 ├── Dockerfile
@@ -105,6 +107,20 @@ make docker
 ```
 
 The app will be available at **http://localhost:5050**. Price data is persisted in a `./data/` volume.
+
+### Option 3: Proxmox LXC
+
+On an amd64 Proxmox host, run as root with curl, git and internet access:
+
+```bash
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/avendretter/warframe-augment-tracker/main/ct/install.sh)"
+```
+
+The guided setup is inspired by [Community Scripts for Proxmox VE](https://github.com/community-scripts/ProxmoxVE). It is maintained in this repository and creates an unprivileged Debian 12 container with a native systemd service. It prompts for storage, networking, and resources. The
+service listens on the container's loopback interface by default; use an SSH
+tunnel or an authenticated HTTPS reverse proxy to access it. The
+[Proxmox deployment guide](deploy/proxmox-lxc.md) covers prerequisites,
+access, the optional tracker password, in-place updates, and backups.
 
 ## warframe.market Login & Order Management
 
