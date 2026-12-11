@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, render_template, request
 
-from tracker.augment_data import SYNDICATE_COLORS
+from tracker.augment_data import SYNDICATE_COLORS, SYNDICATE_GROUPS
 from tracker.database import get_price_history
 from tracker.fetcher import (
     build_mod_table,
@@ -17,6 +17,7 @@ from tracker.fetcher import (
     is_fetching,
     set_user_order_slugs,
     _run_user_order_slugs_refresh_loop,
+    _run_top10_refresh_loop,
 )
 from tracker.market_auth import (
     create_order,
@@ -24,20 +25,25 @@ from tracker.market_auth import (
     fetch_user_orders,
     get_session_status,
     logout,
+    restore_session,
     set_jwt,
     warm_augment_item_ids,
 )
+from tracker.websocket_client import start_ws_client, get_ws_status
+from tracker.log_buffer import get_entries as get_log_entries
 
 bp = Blueprint("main", __name__)
 
 _initial_fetch_started = False
 _augment_prewarm_started = False
 _user_order_refresh_loop_started = False
+_top10_refresh_loop_started = False
+_ws_client_started = False
 
 
 @bp.before_app_request
 def _trigger_initial_fetch():
-    global _initial_fetch_started, _augment_prewarm_started, _user_order_refresh_loop_started
+    global _initial_fetch_started, _augment_prewarm_started, _user_order_refresh_loop_started, _top10_refresh_loop_started, _ws_client_started
     if not _initial_fetch_started:
         _initial_fetch_started = True
         threading.Thread(target=fetch_all_prices, daemon=True).start()
@@ -47,11 +53,18 @@ def _trigger_initial_fetch():
     if not _user_order_refresh_loop_started:
         _user_order_refresh_loop_started = True
         threading.Thread(target=_run_user_order_slugs_refresh_loop, daemon=True).start()
+    if not _top10_refresh_loop_started:
+        _top10_refresh_loop_started = True
+        threading.Thread(target=_run_top10_refresh_loop, daemon=True).start()
+    if not _ws_client_started:
+        _ws_client_started = True
+        restore_session()
+        start_ws_client()
 
 
 @bp.route("/")
 def index():
-    return render_template("index.html", syndicate_colors=SYNDICATE_COLORS)
+    return render_template("index.html", syndicate_colors=SYNDICATE_COLORS, syndicate_groups=SYNDICATE_GROUPS)
 
 
 @bp.route("/api/mods")
@@ -181,6 +194,29 @@ def api_wfm_orders():
 
     status_code = 200
     return jsonify(result), status_code
+
+
+@bp.route("/debug")
+def debug_page():
+    return render_template("debug.html")
+
+
+@bp.route("/api/debug")
+def api_debug():
+    last_fetch = get_last_fetch_time()
+    ws = get_ws_status()
+    return jsonify({
+        "fetch": {
+            "in_progress": is_fetching(),
+            "progress": get_fetch_progress(),
+            "last_updated": (
+                datetime.fromtimestamp(last_fetch, tz=timezone.utc).isoformat()
+                if last_fetch else None
+            ),
+        },
+        "websocket": ws,
+        "logs": get_log_entries(),
+    })
 
 
 @bp.route("/api/wfm/order/<order_id>", methods=["DELETE"])

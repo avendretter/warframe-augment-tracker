@@ -27,7 +27,9 @@ jobs:
       - name: Verify app starts
         run: |
           python -c "
+          from tracker.augment_data import AUGMENT_MODS
           from tracker import create_app
+          expected = len(AUGMENT_MODS)
           app = create_app()
           client = app.test_client()
           resp = client.get('/')
@@ -35,8 +37,8 @@ jobs:
           resp = client.get('/api/mods')
           assert resp.status_code == 200, f'/api/mods returned {resp.status_code}'
           data = resp.get_json()
-          assert data['total_mods'] == 181, f'Expected 181 mods, got {data[\"total_mods\"]}'
-          print('All checks passed')
+          assert data['total_mods'] == expected, f'Expected {expected} mods, got {data[\"total_mods\"]}'
+          print(f'All checks passed ({expected} mods)')
           "
 
       - name: Build Docker image

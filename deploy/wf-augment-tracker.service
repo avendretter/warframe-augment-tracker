@@ -1,0 +1,29 @@
+[Unit]
+Description=Warframe Augment Mod Profit Tracker
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+User=wf-tracker
+Group=wf-tracker
+WorkingDirectory=/opt/wf-augment-tracker
+Environment=PYTHONUNBUFFERED=1
+Environment=DB_PATH=/var/lib/wf-augment-tracker/augment_prices.db
+ExecStart=/opt/wf-augment-tracker/venv/bin/gunicorn --bind 0.0.0.0:5050 --workers 1 --threads 8 --preload wsgi:app
+Restart=always
+RestartSec=5
+
+# Data directory (systemd creates it with correct ownership)
+StateDirectory=wf-augment-tracker
+
+# Security
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/wf-augment-tracker
+ReadOnlyPaths=/opt/wf-augment-tracker
+
+[Install]
+WantedBy=multi-user.target

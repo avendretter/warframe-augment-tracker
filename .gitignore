@@ -26,3 +26,6 @@ Thumbs.db
 
 # Data volume (Docker)
 data/
+
+# LXC build output
+deploy/output/

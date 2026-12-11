@@ -16,7 +16,7 @@ CACHE_TTL = int(os.environ.get("CACHE_TTL", 300))  # seconds
 # ─── Database ───────────────────────────────────────────────────────────
 
 DB_PATH = Path(
-    os.environ.get("DB_PATH", Path(__file__).resolve().parent.parent / "augment_prices.db")
+    os.environ.get("DB_PATH", Path(__file__).resolve().parent.parent / "data" / "augment_prices.db")
 )
 
 # ─── Server ─────────────────────────────────────────────────────────────

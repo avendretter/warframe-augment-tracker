@@ -122,6 +122,9 @@ def set_jwt(raw_input: str) -> dict:
         _jwt_token = jwt
         _user_info = user
 
+    from tracker.database import save_setting
+    save_setting("jwt", jwt)
+
     logger.info("JWT stored — logged in as %s", user.get("ingame_name", "?"))
     return {
         "success": True,
@@ -172,7 +175,24 @@ def logout() -> None:
     with _session_lock:
         _jwt_token = None
         _user_info = None
+    from tracker.database import save_setting
+    save_setting("jwt", None)
     logger.info("Logged out from warframe.market")
+
+
+def restore_session() -> None:
+    """Load a persisted JWT from the DB and re-authenticate with WFM.
+
+    Called at startup so the user stays logged in across container restarts.
+    """
+    from tracker.database import load_setting
+    stored = load_setting("jwt")
+    if not stored:
+        return
+    logger.info("Restoring persisted JWT session…")
+    result = set_jwt(stored)
+    if not result.get("success"):
+        logger.warning("Persisted JWT invalid or expired — clearing it")
 
 
 def get_session_status() -> dict:

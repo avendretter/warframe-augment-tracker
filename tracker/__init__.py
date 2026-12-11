@@ -12,6 +12,8 @@ logging.basicConfig(level=logging.INFO)
 
 
 def create_app() -> Flask:
+    from tracker import log_buffer
+    log_buffer.setup()
     """Create and configure the Flask application."""
     app = Flask(__name__)
 

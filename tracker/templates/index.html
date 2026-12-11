@@ -229,6 +229,20 @@
 
         .mod-name a:hover { color: var(--accent); }
 
+        .mod-name-link {
+            cursor: pointer;
+        }
+        .mod-name-link:hover { color: var(--accent); text-decoration: underline; }
+
+        .mod-ext-link {
+            color: var(--text-dim);
+            text-decoration: none;
+            font-size: 0.75em;
+            margin-left: 4px;
+            opacity: 0.5;
+        }
+        .mod-ext-link:hover { opacity: 1; color: var(--accent); }
+
         .warframe-name { color: var(--text-dim); }
 
         .syndicate-badges {
@@ -768,6 +782,25 @@
 
         .toast.fade-out { animation: toastOut 0.3s ease forwards; }
 
+        .confirm-toast {
+            background: var(--bg-hover);
+            color: var(--text);
+            border-left: 3px solid var(--yellow);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .confirm-yes, .confirm-no {
+            border: none;
+            border-radius: 4px;
+            padding: 3px 10px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .confirm-yes { background: var(--red); color: #fff; }
+        .confirm-no  { background: var(--border); color: var(--text); }
+
         @keyframes toastIn {
             from { opacity: 0; transform: translateX(40px); }
             to { opacity: 1; transform: translateX(0); }
@@ -792,6 +825,14 @@
 
         @keyframes spin {
             to { transform: rotate(360deg); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+            }
         }
     </style>
 </head>
@@ -867,6 +908,11 @@
         <div class="controls">
             <div class="filter-group" id="syndicateFilters">
                 <button class="filter-btn active" data-syndicate="all">All</button>
+                {% for group_name, syndicates in syndicate_groups.items() %}
+                <button class="filter-btn filter-group-btn" data-group="{{ group_name }}" data-syndicates="{{ syndicates | join(',') }}" title="{{ group_name }}">
+                    {{ "A" if loop.index == 1 else "B" }}
+                </button>
+                {% endfor %}
                 {% for name, color in syndicate_colors.items() %}
                 <button class="filter-btn" data-syndicate="{{ name }}" style="--accent-color: {{ color }}">{{ name }}</button>
                 {% endfor %}
@@ -883,6 +929,7 @@
                         <th>Syndicate</th>
                         <th>Min Price</th>
                         <th>Median Price</th>
+                        <th title="Median price (standing is farmed, not bought)">Profit</th>
                         <th>Avg Price</th>
                         <th>Live Sellers</th>
                         <th>Total Sellers</th>
@@ -954,6 +1001,21 @@
     </div>
 
     <!-- Order Modal -->
+    <!-- Price history modal -->
+    <div class="modal-overlay" id="historyModal">
+        <div class="modal" style="max-width:680px">
+            <h2 id="historyModalTitle">Price History</h2>
+            <p class="subtitle" id="historyModalSub">Last 100 snapshots (median &amp; min)</p>
+            <div id="historyChartWrap" style="position:relative;height:220px;margin:16px 0 4px">
+                <canvas id="historyChart"></canvas>
+                <div id="historyEmpty" style="display:none;text-align:center;color:var(--text-dim);padding-top:80px">No history available yet</div>
+            </div>
+            <div class="modal-actions" style="margin-top:8px">
+                <button class="btn-cancel" onclick="document.getElementById('historyModal').classList.remove('active')">Close</button>
+            </div>
+        </div>
+    </div>
+
     <div class="modal-overlay" id="orderModal">
         <div class="modal">
             <h2 id="orderModalTitle">Place Sell Order</h2>
@@ -967,6 +1029,9 @@
                     <label for="orderPlatinum">Price (Platinum)</label>
                     <input type="number" id="orderPlatinum" class="form-input" min="1" step="1" placeholder="10">
                     <div class="price-hint">Median: <span id="orderMedianHint">--</span></div>
+                    <div class="price-hint" id="orderLowest5Row" style="margin-top:4px;display:none">
+                        Live lowest: <span id="orderLowest5">--</span>
+                    </div>
                 </div>
                 <div class="form-group">
                     <label for="orderQuantity">Quantity</label>
@@ -997,10 +1062,19 @@
 
         // ─── Helpers ────────────────────────────────────────────
 
+        let _priceMid = 8, _priceHigh = 15;
+
+        function computePriceThresholds(mods) {
+            const prices = mods.filter(m => m.has_data && m.median_price > 0).map(m => m.median_price).sort((a, b) => a - b);
+            if (prices.length < 4) return;
+            _priceMid  = prices[Math.floor(prices.length * 0.25)];
+            _priceHigh = prices[Math.floor(prices.length * 0.75)];
+        }
+
         function priceClass(price) {
             if (!price || price === 0) return "price-none";
-            if (price >= 15) return "price-high";
-            if (price >= 8) return "price-mid";
+            if (price >= _priceHigh) return "price-high";
+            if (price >= _priceMid)  return "price-mid";
             return "price-low";
         }
 
@@ -1017,6 +1091,22 @@
             const color = SYNDICATE_COLORS[syndicate] || "#666";
             const short = SYNDICATE_SHORT[syndicate] || syndicate;
             return `<span class="syndicate-badge" style="color:${color}; border-color:${color}40; background:${color}15" title="${syndicate}">${short}</span>`;
+        }
+
+        // ─── Inline confirm (non-blocking, replaces window.confirm) ─
+
+        function showConfirm(message) {
+            return new Promise(resolve => {
+                const container = document.getElementById("toastContainer");
+                const el = document.createElement("div");
+                el.className = "toast confirm-toast";
+                el.innerHTML = `<span>${message}</span>
+                    <button class="confirm-yes">Yes</button>
+                    <button class="confirm-no">No</button>`;
+                container.appendChild(el);
+                el.querySelector(".confirm-yes").addEventListener("click", () => { el.remove(); resolve(true); });
+                el.querySelector(".confirm-no").addEventListener("click",  () => { el.remove(); resolve(false); });
+            });
         }
 
         // ─── Toast notifications ────────────────────────────────
@@ -1038,7 +1128,7 @@
 
         function renderTable(mods) {
             const tbody = document.getElementById("modTable");
-            const colspan = isLoggedIn ? 10 : 9;
+            const colspan = isLoggedIn ? 11 : 10;
 
             if (!mods.length) {
                 tbody.innerHTML = `<tr><td colspan="${colspan}" class="no-data">No mods match your search</td></tr>`;
@@ -1049,7 +1139,8 @@
                 <tr>
                     <td style="color:var(--text-dim)">${i + 1}</td>
                     <td class="mod-name">
-                        <a href="${m.market_url}" target="_blank">${m.name}</a>
+                        <span class="mod-name-link" data-slug="${m.slug}" data-name="${m.name}">${m.name}</span>
+                        <a href="${m.market_url}" target="_blank" class="mod-ext-link" title="Open on warframe.market">↗</a>
                     </td>
                     <td class="warframe-name">${m.warframe}</td>
                     <td><div class="syndicate-badges">${m.syndicates.map(syndicateBadge).join("")}</div></td>
@@ -1057,6 +1148,9 @@
                         ${m.has_data ? m.min_price + "p" : "--"}
                     </td>
                     <td class="price-cell ${priceClass(m.median_price)}">
+                        ${m.has_data ? m.median_price + "p" : "--"}
+                    </td>
+                    <td class="price-cell ${priceClass(m.median_price)}" title="${m.has_data ? m.median_price + 'p (25k standing)' : ''}">
                         ${m.has_data ? m.median_price + "p" : "--"}
                     </td>
                     <td class="price-cell ${priceClass(m.avg_price)}">
@@ -1068,9 +1162,7 @@
                     <td class="sellers-count">${m.has_data ? m.total_sellers : "--"}</td>
                     ${isLoggedIn ? `
                     <td>
-                        <button class="btn-sell" onclick='openOrderModal(${JSON.stringify(m).replace(/'/g, "&#39;")})'>
-                            Sell
-                        </button>
+                        <button class="btn-sell" data-slug="${m.slug}">Sell</button>
                     </td>` : ""}
                 </tr>
             `).join("");
@@ -1103,7 +1195,12 @@
                 sellers_desc: (a, b) => b.total_sellers - a.total_sellers,
             };
 
-            mods.sort(sortFns[sort] || sortFns.median_desc);
+            const sortFn = sortFns[sort] || sortFns.median_desc;
+            mods.sort((a, b) => {
+                if (!a.has_data && b.has_data) return 1;
+                if (a.has_data && !b.has_data) return -1;
+                return sortFn(a, b);
+            });
             renderTable(mods);
         }
 
@@ -1157,6 +1254,7 @@
                 const resp = await fetch("/api/mods");
                 const data = await resp.json();
                 allMods = data.mods;
+                computePriceThresholds(allMods);
                 updateSummary(allMods);
                 updateStatus(data);
                 filterAndSort();
@@ -1347,8 +1445,8 @@
                             </div>` : ''}
                         </div>
                         <div style="display:flex; gap:6px; align-items:center">
-                            ${undercut || canRaise ? `<button class="btn-adjust-order" onclick="openOrderModalForAdjust('${o.id}')">Adjust</button>` : ''}
-                            <button class="btn-delete-order" onclick="deleteOrder('${o.id}', '${o.mod_name.replace(/'/g, "\\'")}')">Delete</button>
+                            ${undercut || canRaise ? `<button class="btn-adjust-order" data-order-id="${o.id}">Adjust</button>` : ''}
+                            <button class="btn-delete-order" data-order-id="${o.id}" data-mod-name="${o.mod_name.replace(/"/g, '&quot;')}">Delete</button>
                         </div>
                     </div>
                 `;
@@ -1360,7 +1458,8 @@
         }
 
         async function deleteOrder(orderId, modName) {
-            if (!confirm(`Delete order for ${modName}?`)) return;
+            const confirmed = await showConfirm(`Delete order for ${modName}?`);
+            if (!confirmed) return;
 
             try {
                 const resp = await fetch(`/api/wfm/order/${orderId}`, { method: "DELETE" });
@@ -1377,6 +1476,116 @@
             }
         }
 
+        // ─── Price history chart ─────────────────────────────────
+
+        async function openHistoryModal(slug, name) {
+            document.getElementById("historyModalTitle").textContent = name;
+            document.getElementById("historyEmpty").style.display = "none";
+            document.getElementById("historyModal").classList.add("active");
+
+            const resp = await fetch(`/api/history/${slug}`);
+            const rows = await resp.json();
+
+            const canvas = document.getElementById("historyChart");
+            const wrap   = document.getElementById("historyChartWrap");
+            canvas.width  = wrap.clientWidth || 600;
+            canvas.height = 220;
+
+            if (!rows.length) {
+                document.getElementById("historyEmpty").style.display = "";
+                canvas.style.display = "none";
+                return;
+            }
+            canvas.style.display = "";
+
+            // rows are newest-first; reverse for chronological chart
+            const pts = rows.slice(0, 100).reverse();
+            const medians = pts.map(r => r.median_price);
+            const mins    = pts.map(r => r.min_price);
+            const labels  = pts.map(r => r.fetched_at.slice(0, 16).replace("T", " "));
+
+            const ctx = canvas.getContext("2d");
+            const W = canvas.width, H = canvas.height;
+            const pad = { top: 16, right: 16, bottom: 32, left: 36 };
+            const chartW = W - pad.left - pad.right;
+            const chartH = H - pad.top  - pad.bottom;
+
+            const allVals = [...medians, ...mins].filter(v => v != null);
+            const maxV = Math.max(...allVals);
+            const minV = Math.min(...allVals);
+            const range = maxV - minV || 1;
+
+            function xOf(i) { return pad.left + (i / (pts.length - 1 || 1)) * chartW; }
+            function yOf(v) { return pad.top + (1 - (v - minV) / range) * chartH; }
+
+            ctx.clearRect(0, 0, W, H);
+
+            // Grid lines
+            ctx.strokeStyle = "#1e293b";
+            ctx.lineWidth = 1;
+            for (let i = 0; i <= 4; i++) {
+                const y = pad.top + (i / 4) * chartH;
+                ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+                const v = Math.round(maxV - (i / 4) * range);
+                ctx.fillStyle = "#94a3b8";
+                ctx.font = "10px system-ui";
+                ctx.textAlign = "right";
+                ctx.fillText(v + "p", pad.left - 4, y + 4);
+            }
+
+            // Area fill for median
+            ctx.beginPath();
+            ctx.moveTo(xOf(0), yOf(medians[0]));
+            medians.forEach((v, i) => ctx.lineTo(xOf(i), yOf(v)));
+            ctx.lineTo(xOf(medians.length - 1), pad.top + chartH);
+            ctx.lineTo(pad.left, pad.top + chartH);
+            ctx.closePath();
+            ctx.fillStyle = "rgba(96,165,250,0.12)";
+            ctx.fill();
+
+            // Median line
+            ctx.beginPath();
+            ctx.strokeStyle = "#60a5fa";
+            ctx.lineWidth = 2;
+            medians.forEach((v, i) => i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)));
+            ctx.stroke();
+
+            // Min line
+            ctx.beginPath();
+            ctx.strokeStyle = "#34d399";
+            ctx.lineWidth = 1.5;
+            ctx.setLineDash([4, 3]);
+            mins.forEach((v, i) => { if (v != null) { i === 0 ? ctx.moveTo(xOf(i), yOf(v)) : ctx.lineTo(xOf(i), yOf(v)); }});
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Endpoint dots
+            [[medians, "#60a5fa"], [mins, "#34d399"]].forEach(([arr, color]) => {
+                const last = arr.length - 1;
+                const v = arr[last];
+                if (v == null) return;
+                ctx.beginPath();
+                ctx.arc(xOf(last), yOf(v), 4, 0, 2 * Math.PI);
+                ctx.fillStyle = color;
+                ctx.fill();
+                ctx.fillStyle = "#e2e8f0";
+                ctx.font = "bold 11px system-ui";
+                ctx.textAlign = "left";
+                ctx.fillText(v + "p", xOf(last) + 6, yOf(v) + 4);
+            });
+
+            // X-axis: first and last date
+            ctx.fillStyle = "#94a3b8";
+            ctx.font = "10px system-ui";
+            ctx.textAlign = "left";
+            ctx.fillText(labels[0], pad.left, H - 8);
+            ctx.textAlign = "right";
+            ctx.fillText(labels[labels.length - 1], W - pad.right, H - 8);
+
+            document.getElementById("historyModalSub").textContent =
+                `Last ${pts.length} snapshots — blue: median, green: min`;
+        }
+
         // ─── Order placement ────────────────────────────────────
 
         function openOrderModal(mod) {
@@ -1391,6 +1600,13 @@
             document.getElementById("orderError").classList.remove("visible");
             document.getElementById("orderSubmitBtn").disabled = false;
             document.getElementById("orderSubmitBtn").textContent = "Place Order";
+            const l5 = mod.lowest_5 || [];
+            if (l5.length) {
+                document.getElementById("orderLowest5").textContent = l5.map(p => p + "p").join(" · ");
+                document.getElementById("orderLowest5Row").style.display = "";
+            } else {
+                document.getElementById("orderLowest5Row").style.display = "none";
+            }
             document.getElementById("orderModal").classList.add("active");
             setTimeout(() => document.getElementById("orderPlatinum").focus(), 100);
         }
@@ -1420,6 +1636,13 @@
             document.getElementById("orderError").classList.remove("visible");
             document.getElementById("orderSubmitBtn").disabled = false;
             document.getElementById("orderSubmitBtn").textContent = "Update order";
+            const l5a = mod.lowest_5 || [];
+            if (l5a.length) {
+                document.getElementById("orderLowest5").textContent = l5a.map(p => p + "p").join(" · ");
+                document.getElementById("orderLowest5Row").style.display = "";
+            } else {
+                document.getElementById("orderLowest5Row").style.display = "none";
+            }
             document.getElementById("orderModal").classList.add("active");
             setTimeout(() => document.getElementById("orderPlatinum").focus(), 100);
         }
@@ -1452,18 +1675,6 @@
                 : '<span class="spinner"></span> Placing order...';
 
             try {
-                if (isAdjust) {
-                    const delResp = await fetch(`/api/wfm/order/${currentOrderId}`, { method: "DELETE" });
-                    const delData = await delResp.json();
-                    if (!delData.success) {
-                        errorEl.textContent = delData.error || "Failed to remove old order.";
-                        errorEl.classList.add("visible");
-                        submitBtn.disabled = false;
-                        submitBtn.textContent = "Update order";
-                        return;
-                    }
-                }
-
                 const resp = await fetch("/api/wfm/order", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
@@ -1478,23 +1689,29 @@
                 });
                 const data = await resp.json();
 
-                if (data.success) {
-                    const modName = currentOrderMod.name;
-                    hideOrderModal();
-                    showToast(
-                        isAdjust
-                            ? `Order updated: ${modName} at ${platinum}p x${quantity}`
-                            : `Sell order placed: ${modName} for ${platinum}p x${quantity}`,
-                        "success"
-                    );
-                    await new Promise(r => setTimeout(r, 800));
-                    await refreshMyOrders();
-                } else {
+                if (!data.success) {
                     errorEl.textContent = data.error || "Failed to place order.";
                     errorEl.classList.add("visible");
                     submitBtn.disabled = false;
                     submitBtn.textContent = isAdjust ? "Update order" : "Place Order";
+                    return;
                 }
+
+                // Create succeeded — now remove old order (if adjusting)
+                if (isAdjust) {
+                    await fetch(`/api/wfm/order/${currentOrderId}`, { method: "DELETE" });
+                }
+
+                const modName = currentOrderMod.name;
+                hideOrderModal();
+                showToast(
+                    isAdjust
+                        ? `Order updated: ${modName} at ${platinum}p x${quantity}`
+                        : `Sell order placed: ${modName} for ${platinum}p x${quantity}`,
+                    "success"
+                );
+                await new Promise(r => setTimeout(r, 800));
+                await refreshMyOrders();
             } catch (e) {
                 errorEl.textContent = "Connection error. Please try again.";
                 errorEl.classList.add("visible");
@@ -1513,10 +1730,15 @@
             if (e.target === e.currentTarget) hideOrderModal();
         });
 
+        document.getElementById("historyModal").addEventListener("click", (e) => {
+            if (e.target === e.currentTarget) e.currentTarget.classList.remove("active");
+        });
+
         document.addEventListener("keydown", (e) => {
             if (e.key === "Escape") {
                 hideLoginModal();
                 hideOrderModal();
+                document.getElementById("historyModal").classList.remove("active");
             }
             if (e.key === "Enter") {
                 if (document.getElementById("loginModal").classList.contains("active")) {
@@ -1536,16 +1758,32 @@
             const btn = e.target.closest(".filter-btn");
             if (!btn) return;
 
-            const syndicate = btn.dataset.syndicate;
+            const allBtn = document.querySelector('.filter-btn[data-syndicate="all"]');
 
-            if (syndicate === "all") {
-                // "All" clears all selections
+            if (btn.dataset.syndicate === "all") {
                 selectedSyndicates.clear();
                 document.querySelectorAll(".filter-btn").forEach(b => b.classList.remove("active"));
                 btn.classList.add("active");
+            } else if (btn.classList.contains("filter-group-btn")) {
+                // Group button: toggle all syndicates in the group
+                const groupSyndicates = btn.dataset.syndicates.split(",").map(s => s.trim()).filter(Boolean);
+                const allActive = groupSyndicates.every(s => selectedSyndicates.has(s));
+                if (allActive) {
+                    groupSyndicates.forEach(s => selectedSyndicates.delete(s));
+                    btn.classList.remove("active");
+                } else {
+                    groupSyndicates.forEach(s => selectedSyndicates.add(s));
+                    btn.classList.add("active");
+                }
+                // Sync individual buttons
+                document.querySelectorAll(".filter-btn[data-syndicate]").forEach(b => {
+                    if (b.dataset.syndicate !== "all") {
+                        b.classList.toggle("active", selectedSyndicates.has(b.dataset.syndicate));
+                    }
+                });
+                allBtn.classList.toggle("active", selectedSyndicates.size === 0);
             } else {
-                // Toggle this syndicate
-                const allBtn = document.querySelector('.filter-btn[data-syndicate="all"]');
+                const syndicate = btn.dataset.syndicate;
                 if (selectedSyndicates.has(syndicate)) {
                     selectedSyndicates.delete(syndicate);
                     btn.classList.remove("active");
@@ -1553,14 +1791,55 @@
                     selectedSyndicates.add(syndicate);
                     btn.classList.add("active");
                 }
-                // Update "All" button state
-                if (selectedSyndicates.size === 0) {
-                    allBtn.classList.add("active");
-                } else {
-                    allBtn.classList.remove("active");
-                }
+                allBtn.classList.toggle("active", selectedSyndicates.size === 0);
             }
             filterAndSort();
+        });
+
+        // ─── Focus trap for modals ───────────────────────────────
+
+        function trapFocus(modal, e) {
+            const focusable = modal.querySelectorAll('button:not([disabled]), input, select, textarea, [tabindex]:not([tabindex="-1"])');
+            if (!focusable.length) return;
+            const first = focusable[0], last = focusable[focusable.length - 1];
+            if (e.shiftKey) {
+                if (document.activeElement === first) { e.preventDefault(); last.focus(); }
+            } else {
+                if (document.activeElement === last)  { e.preventDefault(); first.focus(); }
+            }
+        }
+
+        document.addEventListener("keydown", (e) => {
+            if (e.key !== "Tab") return;
+            const active = document.querySelector(".modal-overlay.active");
+            if (active) trapFocus(active, e);
+        });
+
+        // ─── Event delegation (avoids inline-JSON onclick XSS) ──
+
+        document.addEventListener("click", function(e) {
+            const nameLink = e.target.closest(".mod-name-link[data-slug]");
+            if (nameLink) {
+                openHistoryModal(nameLink.dataset.slug, nameLink.dataset.name);
+                return;
+            }
+            const sellBtn = e.target.closest(".btn-sell[data-slug]");
+            if (sellBtn) {
+                const slug = sellBtn.dataset.slug;
+                const mod = allMods.find(m => m.slug === slug);
+                if (mod) openOrderModal(mod);
+                return;
+            }
+            const adjustBtn = e.target.closest(".btn-adjust-order[data-order-id]");
+            if (adjustBtn) {
+                openOrderModalForAdjust(adjustBtn.dataset.orderId);
+                return;
+            }
+            const deleteBtn = e.target.closest(".btn-delete-order[data-order-id]");
+            if (deleteBtn) {
+                deleteOrder(deleteBtn.dataset.orderId, deleteBtn.dataset.modName);
+                return;
+            }
         });
 
         // ─── Initial load ───────────────────────────────────────
