@@ -83,8 +83,7 @@ source venv/bin/activate   # Linux/macOS
 make install
 # or: pip install -r requirements.txt
 
-# Configure a new secret; keep it private
-export TRACKER_ACCESS_SECRET="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+# Optional: set TRACKER_ACCESS_SECRET to enable tracker login (see Security).
 # Only for local HTTP; HTTPS requires the default true setting
 export TRACKER_COOKIE_SECURE=false
 
@@ -98,7 +97,7 @@ Open **http://localhost:5050** in your browser.
 ### Option 2: Docker
 
 ```bash
-export TRACKER_ACCESS_SECRET="$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')"
+# Optional: set TRACKER_ACCESS_SECRET to enable tracker login (see Security).
 # Only for local HTTP
 export TRACKER_COOKIE_SECURE=false
 make docker
@@ -122,8 +121,8 @@ After connecting, the tracker can show your active orders, create new augment se
 
 ### Security and session storage
 
-- The tracker requires a separate access secret before any tracker pages or APIs can be used. Use a randomly generated secret of at least 32 characters and keep it private. Login sessions expire after 12 hours or a service restart. The app uses one Gunicorn worker; multiple workers do not share sessions.
-- The service and Docker publish only on loopback. For remote use, provide HTTPS through a reverse proxy or use an SSH tunnel. Keep `TRACKER_COOKIE_SECURE=true` for HTTPS. Set it to `false` only for local HTTP access, including an SSH tunnel to localhost. Do not expose HTTP to a network: it transmits credentials in clear text. Restrict proxy access and apply rate limiting there; the application does not throttle login attempts.
+- Tracker login is optional and disabled by default. Without it, anyone who can reach the app can access its account APIs, including order management. To enable it, set `TRACKER_ACCESS_SECRET` to a private, randomly generated secret of at least 32 bytes (for example, generate one with `python3 -c 'import secrets; print(secrets.token_urlsafe(32))'`) and restart. Login sessions expire after 12 hours or a service restart. The app uses one Gunicorn worker; multiple workers do not share sessions.
+- The service and Docker publish only on loopback. For remote use, use an SSH tunnel or an authenticated HTTPS reverse proxy. Keep `TRACKER_COOKIE_SECURE=true` for HTTPS. Set it to `false` only for local HTTP access, including an SSH tunnel to localhost. Do not expose HTTP to a network: it transmits credentials in clear text. Restrict proxy access and apply rate limiting there; the application does not throttle login attempts.
 - To recover access, replace `TRACKER_ACCESS_SECRET` in the deployment configuration and restart the service. This invalidates all tracker sessions; it does not change the warframe.market connection. Docker users must recreate the container with the new environment value. Never commit secrets or place them in shared shell history.
 - The JWT is sent to the tracker when you connect and is stored **unencrypted in the SQLite database** (`DB_PATH`, `./data/augment_prices.db` by default). It is restored after app restarts. Protect the database, backups, and host account as you would an account credential.
 - **Logout** removes the token from this tracker's memory and database. It does not revoke or sign out the session on warframe.market itself. If you think the token was exposed, use warframe.market's account/session controls to invalidate that session, if available.
@@ -137,7 +136,7 @@ All configuration is via environment variables (see `tracker/config.py`):
 
 | Variable / Constant | Default | Description |
 |---|---|---|
-| `TRACKER_ACCESS_SECRET` | Required | Private tracker login secret, 32–1024 bytes; startup fails if absent or invalid |
+| `TRACKER_ACCESS_SECRET` | unset | Optional tracker login secret, 32–1024 bytes when set; unset disables tracker login |
 | `TRACKER_COOKIE_SECURE` | `true` | Set to `false` only for local HTTP |
 | `DB_PATH` (env) | `./data/augment_prices.db` | Path to the SQLite database file (deployment configurations may override this) |
 | `CACHE_TTL` (env) | `300` (5 min) | Seconds before cached prices are considered stale |

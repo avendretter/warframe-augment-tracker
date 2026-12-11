@@ -57,10 +57,24 @@ class AccessTests(unittest.TestCase):
     def test_configuration(self):
         from tracker.access import configure_access
         from flask import Flask
-        for value in ('', 'short'):
+        for value in ('short', 'x' * 1025):
             with patch.dict(os.environ, {'TRACKER_ACCESS_SECRET': value}):
                 with self.assertRaises(RuntimeError):
                     configure_access(Flask(__name__))
         with patch.dict(os.environ, {'TRACKER_ACCESS_SECRET': 'a' * 40, 'TRACKER_COOKIE_SECURE': 'bad'}):
             with self.assertRaises(RuntimeError):
                 configure_access(Flask(__name__))
+
+    def test_optional_secret_allows_access_but_requires_csrf(self):
+        from tracker.access import configure_access
+        with patch.dict(os.environ, {'TRACKER_ACCESS_SECRET': ''}):
+            configure_access(self.app)
+        self.app.before_request_funcs[None] = self.app.before_request_funcs[None][:1]
+        with patch('tracker.routes.create_order', return_value={'success': True}) as create:
+            self.assertEqual(self.client.post('/api/wfm/order', json={'slug': 'x', 'platinum': 1}).status_code, 403)
+            page = self.client.get('/')
+            self.assertEqual(page.status_code, 200)
+            csrf = re.search(rb'name="csrf-token" content="([^"]+)', page.data).group(1).decode()
+            self.assertEqual(self.client.post('/api/wfm/order', json={'slug': 'x', 'platinum': 1}, headers={'X-CSRF-Token': csrf}).status_code, 200)
+            self.assertEqual(self.client.get('/login').status_code, 302)
+            create.assert_called_once()

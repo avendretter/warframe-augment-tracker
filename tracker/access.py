@@ -5,7 +5,7 @@ import secrets
 import threading
 import time
 
-from flask import abort, current_app, make_response, redirect, render_template, request
+from flask import abort, current_app, g, make_response, redirect, render_template, request
 
 _COOKIE = "tracker_session"
 _TTL = 12 * 60 * 60
@@ -15,8 +15,8 @@ _lock = threading.Lock()
 
 def configure_access(app):
     secret = os.environ.get("TRACKER_ACCESS_SECRET", "")
-    if not 32 <= len(secret.encode()) <= 1024:
-        raise RuntimeError("TRACKER_ACCESS_SECRET must be 32–1024 bytes; configure it before starting")
+    if secret and not 32 <= len(secret.encode()) <= 1024:
+        raise RuntimeError("TRACKER_ACCESS_SECRET must be empty or 32–1024 bytes")
     secure = os.environ.get("TRACKER_COOKIE_SECURE", "true").lower()
     if secure not in ("true", "false"):
         raise RuntimeError("TRACKER_COOKIE_SECURE must be true or false")
@@ -57,6 +57,19 @@ def install_access(app):
         if request.endpoint == "static":
             return
         session = _session()
+        if not current_app.config["ACCESS_SECRET"]:
+            if request.endpoint == "tracker_login":
+                return redirect("/")
+            if request.method in ("GET", "HEAD", "OPTIONS"):
+                if not session:
+                    g.new_tracker_token, session = _new_session(True)
+                g.tracker_session = session
+                return
+            if not session or not hmac.compare_digest(
+                session["csrf"].encode(), request.headers.get("X-CSRF-Token", "").encode()
+            ):
+                abort(403)
+            return
         if request.endpoint == "tracker_login":
             if request.method == "POST":
                 supplied = request.form.get("csrf", "")
@@ -84,7 +97,7 @@ def install_access(app):
 
     @app.context_processor
     def csrf_context():
-        session = _session()
+        session = getattr(g, "tracker_session", None) or _session()
         return {"tracker_csrf": session["csrf"] if session else ""}
 
     @app.route("/login", methods=["GET", "POST"])
@@ -93,5 +106,7 @@ def install_access(app):
 
     @app.after_request
     def no_cache(response):
+        if getattr(g, "new_tracker_token", None):
+            _cookie(response, g.new_tracker_token)
         response.headers["Cache-Control"] = "no-store"
         return response

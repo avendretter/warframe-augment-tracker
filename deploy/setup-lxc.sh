@@ -46,13 +46,6 @@ chown -R "$SERVICE_USER:$SERVICE_GROUP" "$APP_DIR"
 sudo -u "$SERVICE_USER" python3 -m venv "$APP_DIR/venv"
 sudo -u "$SERVICE_USER" "$APP_DIR/venv/bin/pip" install --no-cache-dir -r "$APP_DIR/requirements.txt"
 
-echo "=== Configuring tracker access ==="
-if [[ ! -e /etc/wf-augment-tracker.env ]]; then
-  umask 077
-  printf 'TRACKER_ACCESS_SECRET=%s\n' "$(python3 -c 'import secrets; print(secrets.token_urlsafe(32))')" > /etc/wf-augment-tracker.env
-fi
-chmod 600 /etc/wf-augment-tracker.env
-
 echo "=== Installing systemd service ==="
 cp "$APP_DIR/deploy/wf-augment-tracker.service" /etc/systemd/system/
 systemctl daemon-reload
@@ -61,4 +54,4 @@ systemctl restart wf-augment-tracker
 
 echo "=== Done ==="
 systemctl status --no-pager wf-augment-tracker
-echo "Tracker is listening on 127.0.0.1:5050. Read /etc/wf-augment-tracker.env for the access secret. Use 'systemctl status wf-augment-tracker' to check logs."
+echo "Tracker is listening on 127.0.0.1:5050. See deploy/proxmox-lxc.md to configure optional access protection. Use 'systemctl status wf-augment-tracker' to check logs."

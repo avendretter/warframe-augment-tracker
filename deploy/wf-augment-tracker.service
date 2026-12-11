@@ -9,7 +9,7 @@ User=wf-tracker
 Group=wf-tracker
 WorkingDirectory=/opt/wf-augment-tracker
 Environment=PYTHONUNBUFFERED=1
-EnvironmentFile=/etc/wf-augment-tracker.env
+EnvironmentFile=-/etc/wf-augment-tracker.env
 Environment=DB_PATH=/var/lib/wf-augment-tracker/augment_prices.db
 ExecStart=/opt/wf-augment-tracker/venv/bin/gunicorn --bind 127.0.0.1:5050 --workers 1 --threads 8 --preload wsgi:app
 Restart=always

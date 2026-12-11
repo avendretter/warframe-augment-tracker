@@ -33,7 +33,7 @@ Put the file in the template cache so it appears in the template list.
 - Set CPU/RAM/disk (e.g. 1 core, 512 MiB, 4 GB), network (e.g. `vmbr0`, DHCP).
 - Finish and **Start** the container.
 
-Configure the access secret inside the container before starting the service, as described below. The service listens only on loopback.
+The service listens only on loopback. Tracker login is optional; configure it as described below if needed.
 
 ---
 
@@ -48,7 +48,7 @@ Configure the access secret inside the container before starting the service, as
 
 ## Configure access and migrate an existing installation
 
-This update requires an access secret and a new systemd unit. Existing installations must install the updated unit and create the environment file before restarting. Inside the CT, as root:
+Tracker login is disabled by default. Anyone who can reach the app can use its account APIs, so keep the backend on loopback and use an authenticated proxy or SSH tunnel for access. To enable a separate tracker login, generate a secret and install the updated unit inside the CT as root:
 
 ```bash
 umask 077
@@ -59,9 +59,9 @@ systemctl daemon-reload
 systemctl restart wf-augment-tracker
 ```
 
-Run the first two commands only when creating or deliberately rotating the secret. The setup script creates this file if absent; an image-based installation needs the commands above after the CT is created. Read the file privately to sign in. To recover access, replace the secret with a new randomly generated value and restart; all tracker sessions expire. Back up the environment file separately from the database if you need to preserve the same secret across container replacement.
+Read the file privately to sign in. To recover access, replace the secret and restart. To disable login, remove the secret from the file or remove the file, then restart. Existing installations must install the updated unit and reload systemd even when login is disabled. Preserve the environment file separately when replacing the container if you want to keep its secret.
 
-The CT no longer accepts direct LAN connections on port 5050. For local access, SSH tunnel from your computer: `ssh -L 5050:127.0.0.1:5050 root@<CT-IP>`. For this HTTP tunnel only, add `TRACKER_COOKIE_SECURE=false` to the root-only environment file and restart, then open `http://localhost:5050`. For remote browser access use an HTTPS reverse proxy that can reach the CT's loopback interface (or a tunnel to it), keep the default secure cookie, and apply login rate limiting at the proxy. Do not expose the backend directly. The tracker secret protects the app in addition to the separate warframe.market login.
+The CT no longer accepts direct LAN connections on port 5050. For local access, SSH tunnel from your computer: `ssh -L 5050:127.0.0.1:5050 root@<CT-IP>`. For this HTTP tunnel, set `TRACKER_COOKIE_SECURE=false` in the root-only environment file and restart, then open `http://localhost:5050`. For remote browser access use an authenticated HTTPS reverse proxy that can reach the CT's loopback interface (or a tunnel to it), keep the default secure cookie, and apply login rate limiting at the proxy. Do not expose the backend directly. The optional tracker secret is separate from the warframe.market login.
 
 ## Updating an existing container
 
