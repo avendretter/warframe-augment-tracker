@@ -24,14 +24,25 @@ jobs:
       - name: Verify augment data loads
         run: python -c "from tracker.augment_data import AUGMENT_MODS, SYNDICATE_COLORS; print(f'{len(AUGMENT_MODS)} mods loaded')"
 
+      - name: Run access control tests
+        run: python -m unittest discover -s tests -v
+
       - name: Verify app starts
+        env:
+          TRACKER_ACCESS_SECRET: ci-only-tracker-access-secret-32-characters
+          TRACKER_COOKIE_SECURE: "false"
         run: |
           python -c "
+          import re
           from tracker.augment_data import AUGMENT_MODS
           from tracker import create_app
           expected = len(AUGMENT_MODS)
           app = create_app()
           client = app.test_client()
+          assert client.get('/api/mods').status_code == 401
+          login = client.get('/login')
+          csrf = re.search(rb'name=\"csrf\" value=\"([^\"]+)', login.data).group(1).decode()
+          assert client.post('/login', data={'secret': 'ci-only-tracker-access-secret-32-characters', 'csrf': csrf}).status_code == 302
           resp = client.get('/')
           assert resp.status_code == 200, f'/ returned {resp.status_code}'
           resp = client.get('/api/mods')
