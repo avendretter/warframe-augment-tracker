@@ -1,0 +1,80 @@
+name: Future task / improvement
+description: Track planned follow-up work that is not an immediate release blocker.
+title: "[Future] "
+labels: [future-task]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form for planned improvements, hardening, and follow-up work. These are future tasks unless explicitly marked as release-blocking.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Category
+      description: Choose the main kind of work.
+      options:
+        - Security hardening
+        - Bug fix
+        - Product improvement
+        - Reliability / performance
+        - Tests / maintenance
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      description: Priority for planning; P1 means high impact, not automatically a release blocker.
+      options:
+        - P1 — High
+        - P2 — Medium
+        - P3 — Low
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Context / current behavior
+      description: Describe what happens today and why it should change. Include relevant files or links.
+      placeholder: Current behavior, impact, evidence, and related code paths…
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposed-work
+    attributes:
+      label: Proposed improvement
+      description: Describe the intended scope and important implementation constraints.
+      placeholder: What should change? What should remain unchanged?
+    validations:
+      required: true
+
+  - type: textarea
+    id: acceptance-criteria
+    attributes:
+      label: Acceptance criteria
+      description: List observable conditions that must be true when this task is complete.
+      placeholder: "- [ ] …"
+    validations:
+      required: true
+
+  - type: textarea
+    id: test-plan
+    attributes:
+      label: Test plan
+      description: Include happy paths, failure cases, and any required CI coverage.
+      placeholder: "- [ ] …"
+    validations:
+      required: true
+
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies / related work
+      description: Link related issues, PRs, external API contracts, or decisions.
+      placeholder: Related issue numbers or URLs; write “None” if there are no dependencies.
+    validations:
+      required: false
